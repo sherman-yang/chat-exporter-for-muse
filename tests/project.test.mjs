@@ -16,14 +16,9 @@ test('no permission that shows a warning', () => {
 
 test('all code is in the package, and nothing is sent anywhere', () => {
   for (const file of files) {
-    assert.doesNotMatch(read(`extension/${file}`), /\beval\(|new Function\(|importScripts|\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|innerHTML|insertAdjacentHTML|(src|href)="(https?:)?\/\//, file);
+    assert.doesNotMatch(read(`extension/${file}`), /\beval\(|new Function\(|importScripts|\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|innerHTML|insertAdjacentHTML|src="(https?:)?\/\/|<link[^>]+href="(https?:)?\/\//, file);
   }
   for (const icon of Object.values({ ...manifest.icons, ...manifest.action.default_icon })) assert.ok(fs.existsSync(path.join(root, 'extension', icon)), icon);
-});
-
-test('store limits for name and summary', () => {
-  assert.ok(manifest.name.length <= 75);
-  assert.ok(manifest.description.length <= 132);
 });
 
 test('the popup and the documents say that this is unofficial', () => {

@@ -43,7 +43,9 @@ test('Markdown: characters that would become formatting are escaped, the others 
     '`x`': '\\`x\\`',
     '<b>x</b>': '\\<b>x\\</b>',
     '&amp;': '\\&amp;',
-    '[a](b)': '[a\\](b)',
+    '[a](b)': '\\[a\\](b)',
+    '[x]: https://e.com': '\\[x\\]: https://e.com',
+    'see ![x] y': 'see !\\[x] y',
     '# x': '\\# x',
     '- x': '\\- x',
     '+ x': '\\+ x',
@@ -86,6 +88,14 @@ test('Markdown: $ is escaped only next to formulas', () => {
   const formula = { t: 'math', tex: 'x|y', tree: null, display: false };
   assert.equal(markdown(p('$5 is ', formula)), '\\$5 is $x|y$');
   assert.equal(markdown(p({ ...formula, display: true })), '$$\nx|y\n$$');
+});
+
+test('Markdown: a formula can’t become a tag or a picture in viewers without formulas', () => {
+  const of = (tex, display = false) => markdown(p({ t: 'math', tex, tree: null, display }));
+  assert.equal(of('a <img src="https://e.com/p.png"> b'), '$a < img src="https://e.com/p.png"> b$');
+  assert.equal(of('![x](https://e.com/p.png)'), '$! [x] (https://e.com/p.png)$');
+  assert.equal(of('a<b < 3'), '$a< b < 3$');
+  assert.equal(of('a\n\n<b>', true), '$$\na\n< b>\n$$');
 });
 
 // The formulas are real output of KaTeX.

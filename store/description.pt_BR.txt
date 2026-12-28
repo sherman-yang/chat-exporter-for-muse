@@ -1,0 +1,26 @@
+Salve o chat aberto do Muse como PDF, documento do Word de verdade ou Markdown. Cada mensagem é contada: você recebe a conversa inteira ou um aviso claro, nunca um arquivo com falhas escondidas.
+
+O QUE MUDA
+O muse.ai carrega as mensagens antigas aos poucos e só desenha a parte visível. Esta ferramenta percorre tudo uma vez, lê cada mensagem e compara o resultado com a lista completa. Se faltar uma, nada é salvo e você fica sabendo.
+
+O QUE VOCÊ RECEBE
+- PDF pela janela de impressão, com números de página
+- Word (.docx) com tabelas reais e fórmulas que podem ser editadas
+- Markdown em arquivo ou na área de transferência
+- Todas as mensagens, só as respostas ou as que você marcar
+- Tabelas, listas, títulos, código, links, imagens e horários
+- Chinês, japonês, coreano, árabe e outras escritas, também no PDF
+- Modo claro e escuro
+
+COMO COMEÇAR
+1. Abra uma conversa no muse.ai em uma aba normal.
+2. Clique no ícone e escolha o formato e as mensagens.
+3. Deixe essa aba na frente durante a rolagem. Conversas longas demoram um pouco.
+
+PRIVACIDADE
+Só funciona depois do seu clique e só nessa aba. Os arquivos são criados no seu computador. Sem servidor, sem conta, sem rastreamento e sem anúncios.
+
+GRÁTIS E DE CÓDIGO ABERTO, INTERFACE EM INGLÊS
+Sem limites pagos. Código-fonte, ajuda e ideias: https://github.com/sherman-yang/chat-exporter-for-muse
+
+Não oficial: sem vínculo com a Meta, nem aprovado nem patrocinado por ela. Muse é uma marca da Meta.

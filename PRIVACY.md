@@ -35,6 +35,6 @@ The extension uses your data only to export the chat that you choose.
 
 ## Changes and contact
 
-Changes to this policy are published on this page with a new date. If you have a question, open an issue in the GitHub repository of the extension. Issues are public, so never include private chats.
+Changes to this policy are published on this page with a new date. If you have a question, open an [issue on GitHub](https://github.com/sherman-yang/chat-exporter-for-muse/issues). Issues are public, so never include private chats.
 
 This project is not affiliated with, endorsed by or sponsored by Meta.

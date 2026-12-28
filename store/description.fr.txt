@@ -1,0 +1,26 @@
+Enregistrez la discussion Muse ouverte en PDF, en vrai document Word ou en Markdown. Chaque message est compté : vous obtenez toute la conversation ou un avertissement clair, jamais un fichier avec des trous cachés.
+
+CE QUI CHANGE
+muse.ai charge les anciens messages par lots et n’affiche que la partie visible. Cet outil fait défiler l’ensemble une fois, lit chaque message et compare le résultat à la liste complète. S’il en manque un, rien n’est enregistré et vous en êtes informé.
+
+CE QUE VOUS OBTENEZ
+- PDF par la fenêtre d’impression, avec numéros de page
+- Word (.docx) avec de vrais tableaux et des formules modifiables
+- Markdown en fichier ou dans le presse-papiers
+- Tous les messages, seulement les réponses, ou ceux que vous cochez
+- Tableaux, listes, titres, code, liens, images et heures
+- Chinois, japonais, coréen, arabe et autres écritures, aussi en PDF
+- Mode clair et mode sombre
+
+POUR COMMENCER
+1. Ouvrez une conversation sur muse.ai dans un onglet normal.
+2. Cliquez sur l’icône, puis choisissez le format et les messages.
+3. Gardez cet onglet au premier plan pendant le défilement. Les longues conversations prennent un peu de temps.
+
+CONFIDENTIALITÉ
+L’outil n’agit qu’après votre clic et dans ce seul onglet. Les fichiers sont créés sur votre ordinateur. Pas de serveur, pas de compte, pas de suivi, pas de publicité.
+
+GRATUIT ET OPEN SOURCE, INTERFACE EN ANGLAIS
+Aucune limite payante. Code source, aide et idées : https://github.com/sherman-yang/chat-exporter-for-muse
+
+Non officiel : sans lien avec Meta, ni approuvé ni sponsorisé par Meta. Muse est une marque de Meta.

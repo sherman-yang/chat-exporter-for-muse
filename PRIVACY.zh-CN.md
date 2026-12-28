@@ -35,6 +35,6 @@ Chat Exporter for Muse（以下简称"本插件"）· 2026 年 12 月 27 日生�
 
 ## 变更与联系方式
 
-本政策的变更会发布在本页面，并更新日期。如有疑问，请在本插件的 GitHub 仓库提交 issue。issue 是公开的，请不要附上私人对话。
+本政策的变更会发布在本页面，并更新日期。如有疑问，请在 [GitHub 提交 issue](https://github.com/sherman-yang/chat-exporter-for-muse/issues)。issue 是公开的，请不要附上私人对话。
 
 本项目与 Meta 没有关联，也未获得 Meta 的认可或赞助。

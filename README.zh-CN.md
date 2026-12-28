@@ -35,7 +35,12 @@
 
 ## 安装
 
-1. 下载本仓库。
+1. 下载本仓库，或者克隆：
+
+   ```bash
+   git clone https://github.com/sherman-yang/chat-exporter-for-muse.git
+   ```
+
 2. 打开 `chrome://extensions`，开启**开发者模式**。
 3. 点**加载已解压的扩展程序**，选择 `extension` 文件夹。
 4. 把插件固定到工具栏。
@@ -99,10 +104,11 @@
 | `extension/popup.*`、`extension/print.*` | 弹窗和打印页面 |
 | `tests/` | 测试，以及带虚构对话的 muse.ai 模拟页面 |
 | `assets/` | 图标源文件和截图 |
+| `store/` | Chrome 应用商店的介绍、图片，以及生成图片和 ZIP 文件的脚本 |
 
 测试需要 Node.js 22 或更新版本。浏览器测试还需要 `openssl` 和 Chrome for Testing，会使用 Playwright 已下载的浏览器（`npx playwright install chromium`），或 `CHROME=/path/to/browser` 指定的浏览器。测试使用临时配置文件，不会访问 muse.ai。
 
-转换器和文档：
+转换器、文档和 Chrome 应用商店的规则：
 
 ```bash
 node --test tests/*.test.mjs
@@ -114,12 +120,24 @@ node --test tests/*.test.mjs
 node tests/e2e.mjs
 ```
 
+商店介绍和本页使用的图片，每次界面有变化后都要重新生成。需要 Playwright 的无界面浏览器（`npx playwright install chromium`）：
+
+```bash
+node store/render-images.mjs
+```
+
+Chrome 应用商店使用的 ZIP 文件，保存在 `dist/`：
+
+```bash
+store/package.sh
+```
+
 ## 参与贡献
 
 欢迎提交 issue 和 pull request。提交 pull request 前请先运行测试，也不要在 issue 里附上私人对话。
 
 ## 许可证
 
-以 [MIT 许可证](LICENSE)发布。
+以 [MIT 许可证](LICENSE)发布。插件不包含他人的代码。测试使用了由 KaTeX 生成的公式，见[第三方声明](THIRD-PARTY-NOTICES.md)。
 
-Muse 和 Meta 是 Meta 的商标，这里只用于说明本插件适用的对象。其他名称归各自所有者所有。
+Muse 和 Meta 是 Meta 的商标，Word 是 Microsoft 的商标，这里只用于说明本插件适用的对象。其他名称归各自所有者所有。

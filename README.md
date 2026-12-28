@@ -35,7 +35,12 @@ A Chrome extension that saves the open [muse.ai](https://muse.ai) chat as **PDF,
 
 ## Installation
 
-1. Download this repository.
+1. Download this repository, or clone it:
+
+   ```bash
+   git clone https://github.com/sherman-yang/chat-exporter-for-muse.git
+   ```
+
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension` folder.
 4. Pin the extension to the toolbar.
@@ -99,10 +104,11 @@ The extension is plain JavaScript without a build step.
 | `extension/popup.*`, `extension/print.*` | The popup and the print page |
 | `tests/` | Tests, and a stand-in for muse.ai with made-up chats |
 | `assets/` | Source of the icon and the screenshot |
+| `store/` | Chrome Web Store listing, its images and the scripts that create the images and the ZIP file |
 
 The tests need Node.js 22 or later. The browser tests also need `openssl` and Chrome for Testing. They use the browser that Playwright has downloaded (`npx playwright install chromium`), or the one in `CHROME=/path/to/browser`. They run with a temporary profile and never contact muse.ai.
 
-Converters and documents:
+Converters, documents and the rules of the Chrome Web Store:
 
 ```bash
 node --test tests/*.test.mjs
@@ -114,12 +120,24 @@ Everything in the browser, from the click on the icon to the file:
 node tests/e2e.mjs
 ```
 
+Images of the store listing and this page, needed after every visible change. They need the headless browser of Playwright (`npx playwright install chromium`):
+
+```bash
+node store/render-images.mjs
+```
+
+ZIP file for the Chrome Web Store, saved in `dist/`:
+
+```bash
+store/package.sh
+```
+
 ## Contributing
 
 Issues and pull requests are welcome. Please run the tests before you open a pull request, and never include private chats in an issue.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). The extension contains no code of others. The tests use formulas made with KaTeX, see [Third-party notices](THIRD-PARTY-NOTICES.md).
 
-Muse and Meta are trademarks of Meta. They are used here only to describe what the extension works with. Other names belong to their owners.
+Muse and Meta are trademarks of Meta. Word is a trademark of Microsoft. They are used here only to describe what the extension works with. Other names belong to their owners.

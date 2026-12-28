@@ -1,0 +1,67 @@
+# Chrome Web Store listing
+
+The texts and answers for the [developer dashboard](https://chrome.google.com/webstore/devconsole). `tests/store.test.mjs` checks them against the rules of the store.
+
+## Before the first submission
+
+1. The account needs a free slot. New publishers can have two published extensions; more have to be requested in the dashboard.
+2. This repository has to be public, because everyone must be able to open the privacy policy.
+
+## Package
+
+`store/package.sh` creates `dist/chat-exporter-for-muse-<version>.zip`. The name, the summary and the 128×128 icon come from that file. The summary is in `extension/_locales/`. The interface is in English only, and every translated description says so.
+
+## Store listing
+
+| Field | Value |
+| --- | --- |
+| Description, English (default) | `description.en.txt` |
+| Description, other languages | `description.<language>.txt`, one for each folder in `extension/_locales/` |
+| Category | Tools |
+| Screenshots (1280×800), in this order | `images/1-formats.png`, `images/2-complete.png`, `images/3-choose.png`, `images/4-result.png`, `images/5-private.png` |
+| Small promo tile (440×280) | `images/promo-small.png` |
+| Marquee promo tile (1400×560) | `images/promo-marquee.png` |
+| Homepage URL | `https://github.com/sherman-yang/chat-exporter-for-muse` |
+| Support URL | `https://github.com/sherman-yang/chat-exporter-for-muse/issues` |
+| Mature content | No |
+
+`node store/render-images.mjs` creates all images from the current popup and print page, with a made-up chat. Run it after every visible change, because the store requires up-to-date screenshots.
+
+## Privacy
+
+**Single purpose:**
+
+> Exports the muse.ai chat that the user has open as a PDF, Word or Markdown file.
+
+**Permission justifications:**
+
+| Permission | Justification |
+| --- | --- |
+| `activeTab` | Gives access to the muse.ai tab in front, only after the user clicks the icon. The extension needs it to see that the tab shows muse.ai and to read the open chat. It has no access to any other tab or website. |
+| `scripting` | Runs the packaged file capture.js in that muse.ai tab. It scrolls through the open chat and reads its messages, so that they can be saved as a file. It changes nothing and sends nothing. |
+
+**Remote code:** No, I am not using remote code. All code is inside the package.
+
+**Data usage:** select these types:
+
+- Personal communications: the messages of the chat that the user exports.
+- Website content: the pictures and links in that chat, and its name.
+
+Both are handled only on the user's computer to create the file, and are never sent to the developer or anyone else. "Web history" doesn't apply: the extension looks at the address of the tab in front only to see whether it is muse.ai, and doesn't save it.
+
+All three certifications apply: the data is not sold or transferred to third parties, it is not used for anything but the single purpose, and it is not used to determine creditworthiness or for lending.
+
+**Privacy policy URL:** `https://github.com/sherman-yang/chat-exporter-for-muse/blob/main/PRIVACY.md`
+
+## Distribution
+
+Free of charge, visibility Public, all regions.
+
+## Test instructions
+
+> You need a muse.ai account with at least one chat.
+>
+> 1. Open a chat on https://muse.ai in a normal tab and wait until the answer is finished.
+> 2. Click the extension icon, choose "Word" and "All messages", and click "Save Word file". The chat scrolls while it is read, then the file is downloaded.
+> 3. Click the icon again, choose "PDF" and click "Open print window". A page with the chat and Chrome's print window open. Choose "Save as PDF".
+> 4. Choose "Choose messages" to export only the messages that you tick.

@@ -19,8 +19,9 @@ function escapeText(text, options) {
       (char === '_' && !(isWord(before) && isWord(after))) ||
       (char === '<' && (!after || /[a-z/!?]/i.test(after))) ||
       (char === '&' && /^&(#\w+|\w+);/.test(chars.slice(i, i + 34).join(''))) ||
-      (char === '[' && (after === '^' || options.inLink)) ||
-      (char === ']' && (!after || after === '(' || after === '[' || options.inLink)) ||
+      // Without a backslash, "[x]: address" would vanish and "![x]" could load a picture.
+      (char === '[' && (i === 0 || before === '!' || after === '^' || options.inLink)) ||
+      (char === ']' && (!after || /[:([]/.test(after) || options.inLink)) ||
       (char === '|' && options.inTable) ||
       (char === '$' && options.hasMath);
     out += special ? `\\${char}` : char;
@@ -125,7 +126,10 @@ function inline(parts, options, before = '', after = '') {
 
 function math({ tex, tree, display }, { inTable }) {
   const source = tex || (tree ? flatten(tree) : '');
-  const text = inTable ? source.replaceAll('|', '\\vert ') : source;
+  // Viewers without formulas read this as normal text. A space, which means nothing in a
+  // formula, keeps it from becoming an HTML tag or a picture there.
+  const safe = source.replace(/<(?=[a-z/!?])/gi, '< ').replaceAll('![', '! [').replaceAll('](', '] (').replace(/\n\s*\n/g, '\n');
+  const text = inTable ? safe.replaceAll('|', '\\vert ') : safe;
   return display && !inTable ? `$$${text}$$` : `$${text.replace(/\s*\n\s*/g, ' ')}$`;
 }
 const flatten = ([, , children]) => (Array.isArray(children) ? children.map(flatten).join('') : children);
