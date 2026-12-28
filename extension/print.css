@@ -1,0 +1,290 @@
+/* The page is always light, because it is made for paper. */
+:root {
+  color-scheme: light;
+  --text: #1f2a33;
+  --muted: #66727c;
+  --line: #c3ccd2;
+  --accent: #0b7285;
+}
+
+@page {
+  margin: 16mm 15mm 18mm;
+
+  @bottom-center {
+    color: #66727c;
+    font: 9pt system-ui, sans-serif;
+    content: counter(page) ' / ' counter(pages);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #e9eff0;
+  color: var(--text);
+  font: 11pt/1.55 system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+
+#bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 24px;
+  background: #ffffff;
+  box-shadow: 0 1px 6px #0002;
+}
+
+#bar p {
+  flex: 1;
+  margin: 0;
+}
+
+#bar button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+main {
+  max-width: 800px;
+  margin: 24px auto;
+  padding: 48px;
+  background: #fff;
+  box-shadow: 0 2px 16px #0001;
+  overflow-wrap: anywhere;
+}
+
+main:empty {
+  display: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 1em 0 0.4em;
+  line-height: 1.3;
+  break-after: avoid;
+}
+
+h1 {
+  margin-top: 0;
+  color: #0b5a6b;
+  font-size: 20pt;
+}
+
+h2 {
+  margin: 0 0 0.3em;
+  color: var(--accent);
+  font-size: 10.5pt;
+}
+
+h3 {
+  font-size: 16pt;
+}
+
+h4 {
+  font-size: 14pt;
+}
+
+h5 {
+  font-size: 12.5pt;
+}
+
+h6 {
+  font-size: 11.5pt;
+}
+
+p {
+  margin: 0 0 0.6em;
+  white-space: pre-wrap;
+}
+
+.subtitle {
+  margin-bottom: 2em;
+  color: var(--muted);
+  font-size: 9.5pt;
+}
+
+.time {
+  margin: 1.8em 0 1em;
+  color: var(--muted);
+  font-size: 9pt;
+  text-align: center;
+  break-after: avoid;
+}
+
+section {
+  margin: 0 0 1.3em;
+}
+
+section.user {
+  padding: 9px 14px 5px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: #eef6f7;
+  box-decoration-break: clone;
+}
+
+ul,
+ol {
+  margin: 0 0 0.6em;
+  padding-left: 1.7em;
+}
+
+li {
+  margin-bottom: 0.2em;
+}
+
+li > p {
+  margin-bottom: 0.2em;
+}
+
+.task {
+  list-style: none;
+}
+
+hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+blockquote {
+  margin: 0 0 0.8em;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid #9db4bd;
+  color: #4a555d;
+}
+
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  font-size: 9.5pt;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+th,
+td {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+th {
+  background: #e6f0f2;
+}
+
+td p,
+th p {
+  margin: 0;
+}
+
+code,
+pre {
+  background: #f1f4f6;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+pre {
+  margin: 0 0 0.8em;
+  padding: 10px 12px;
+  border: 1px solid #d5dce1;
+  border-radius: 8px;
+  font-size: 9pt;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+math[display='block'] {
+  margin: 0.4em 0;
+}
+
+mtd {
+  padding: 0.2em 0.5em;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  max-height: 220mm;
+  object-fit: contain;
+}
+
+.card {
+  display: inline-block;
+  max-width: 100%;
+  margin-bottom: 0.8em;
+  padding: 9px 14px;
+  border: 1px solid #b9c8cf;
+  border-radius: 10px;
+  break-inside: avoid;
+}
+
+.card p {
+  margin: 0;
+}
+
+.card img {
+  display: block;
+  margin-top: 8px;
+}
+
+.note {
+  color: var(--muted);
+  font-style: italic;
+}
+
+a {
+  color: #0b63b0;
+}
+
+@media print {
+  body {
+    background: none;
+    print-color-adjust: exact;
+  }
+
+  #bar {
+    display: none;
+  }
+
+  main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+}

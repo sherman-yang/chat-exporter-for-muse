@@ -1,0 +1,179 @@
+// The converters, with made-up messages. Run: node --test tests/*.test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import zlib from 'node:zlib';
+import { fileName, subtitle } from '../extension/formats/common.js';
+import { toDocx } from '../extension/formats/docx.js';
+import { toMarkdown } from '../extension/formats/markdown.js';
+import { styled, toOmml } from '../extension/formats/mathml.js';
+import { zip } from '../extension/formats/zip.js';
+
+const text = (s, marks = {}) => ({ t: 'text', s, ...marks });
+const p = (...c) => ({ t: 'p', c: c.map((part) => (typeof part === 'string' ? text(part) : part)) });
+const chat = (blocks, more = {}) => ({
+  title: 'Test',
+  count: 1,
+  total: 1,
+  date: new Date(2026, 11, 27, 9, 5),
+  items: [{ id: 'a', role: 'assistant', blocks }],
+  pictures: new Map(),
+  ...more,
+});
+// Only the message, without title and speaker.
+const markdown = (...blocks) => toMarkdown(chat(blocks)).split('## Muse\n\n')[1].trimEnd();
+
+test('title line and file name', () => {
+  assert.equal(subtitle(chat([])), 'Exported from muse.ai on 2026-12-27 at 09:05 · 1 message');
+  assert.match(subtitle({ ...chat([]), total: 20 }), /1 of 20 messages$/);
+  const name = (title) => fileName(chat([], { title }), 'md');
+  assert.equal(name('A/B: "C"?'), 'A B C 2026-12-27.md');
+  assert.equal(name('..'), 'Muse chat 2026-12-27.md');
+  assert.equal(name('行业 😀'.repeat(60)).length < 200, true);
+  assert.equal(name('x\u0000\ny'), 'x y 2026-12-27.md');
+});
+
+test('Markdown: characters that would become formatting are escaped, the others are not', () => {
+  const same = ['5 * 3 = 15', 'snake_case_name', 'C:\\temp', '1 < 2 && 3 > 2', 'a [note] b', '100% #1', 'costs $5 and $6', 'see https://example.com/a_b_c'];
+  for (const s of same) assert.equal(markdown(p(s)), s);
+  const escaped = {
+    '*not italic*': '\\*not italic\\*',
+    '_x_': '\\_x\\_',
+    '`x`': '\\`x\\`',
+    '<b>x</b>': '\\<b>x\\</b>',
+    '&amp;': '\\&amp;',
+    '[a](b)': '[a\\](b)',
+    '# x': '\\# x',
+    '- x': '\\- x',
+    '+ x': '\\+ x',
+    '> x': '\\> x',
+    '12. x': '12\\. x',
+    '---': '\\---',
+    '    x': '&nbsp;&nbsp;&nbsp;&nbsp;x',
+    'a\\*b': 'a\\\\\\*b',
+  };
+  for (const [s, result] of Object.entries(escaped)) assert.equal(markdown(p(s)), result);
+});
+
+test('Markdown: marks', () => {
+  assert.equal(markdown(p('a ', text('b', { b: 1 }), text('c', { b: 1, i: 1 }), ' d')), 'a <strong>b*c*</strong> d');
+  assert.equal(markdown(p('a', text(' b ', { b: 1 }), 'c')), 'a **b** c');
+  assert.equal(markdown(p('这是', text('“重点”', { b: 1 }), '内容')), '这是<strong>“重点”</strong>内容');
+  assert.equal(markdown(p('这是', text('重点', { b: 1 }), '内容')), '这是**重点**内容');
+  assert.equal(markdown(p(text('a`b', { x: 1 }), ' ', text('`', { x: 1 }))), '``a`b`` `` ` ``');
+  assert.equal(markdown(p(text('x', { a: 'https://e.com/a(b)' }), text('y', { a: 'https://e.com/a(b)', b: 1 }))), '[x**y**](https://e.com/a%28b%29)');
+  assert.equal(markdown(p('H', text('2', { sub: 1 }), 'O')), 'H<sub>2</sub>O');
+  assert.equal(markdown(p('a', { t: 'br' }, '- b')), 'a\\\n\\- b');
+});
+
+test('Markdown: blocks', () => {
+  const list = (items, ordered = false, start = 1) => ({ t: 'list', ordered, start, items: items.map((blocks) => ({ done: null, blocks })) });
+  assert.equal(markdown(list([[p('a'), list([[p('b')], [p('c')]])], [p('d')]], true, 9)), '9. a\n   - b\n   - c\n10. d');
+  assert.equal(markdown(list([[p('a')]]), list([[p('b')]])), '- a\n\n<!-- -->\n\n- b');
+  assert.equal(markdown({ t: 'code', lang: 'C++', text: 'a\n```\nb' }), '````c++\na\n```\nb\n````');
+  assert.equal(markdown({ t: 'quote', blocks: [p('a'), p('b')] }), '> a\n>\n> b');
+  assert.equal(markdown({ t: 'h', level: 2, c: [text('Title #')] }), '#### Title \\#');
+  assert.equal(markdown({ t: 'empty' }), '*[Muse showed nothing for this message]*');
+  const cell = (s, more = {}) => ({ align: 'left', span: 1, blocks: s ? [p(s)] : [], ...more });
+  assert.equal(
+    markdown({ t: 'table', rows: [{ head: false, cells: [cell('a|b', { span: 2 }), cell('')] }, { head: false, cells: [cell('c'), cell('d', { align: 'right' }), { ...cell(''), blocks: [p('e'), p('f')] }] }] }),
+    '|  |  |  |\n| --- | --- | --- |\n| a\\|b |  |  |\n| c | d | e<br>f |',
+  );
+});
+
+test('Markdown: $ is escaped only next to formulas', () => {
+  const formula = { t: 'math', tex: 'x|y', tree: null, display: false };
+  assert.equal(markdown(p('$5 is ', formula)), '\\$5 is $x|y$');
+  assert.equal(markdown(p({ ...formula, display: true })), '$$\nx|y\n$$');
+});
+
+// The formulas are real output of KaTeX.
+const formulas = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'standin/formulas.json'), 'utf8'));
+function mathTree(html) {
+  const root = [];
+  const open = [{ children: root }];
+  const source = html.slice(html.indexOf('<math'), html.indexOf('</math>'));
+  for (const [, close, tag, attributes, content] of source.matchAll(/<(\/?)([\w-]+)([^>]*)>([^<]*)/g)) {
+    if (close) open.pop();
+    else {
+      const node = [tag, Object.fromEntries([...attributes.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value])), []];
+      open.at(-1).children.push(node);
+      open.push({ children: node[2], node });
+      if (content && !['math', 'semantics', 'mrow'].includes(tag)) node[2] = content.replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&');
+    }
+  }
+  const semantics = root[0][2][0];
+  const fix = ([tag, attributes, children]) => [tag, attributes, Array.isArray(children) ? (children.length ? children.map(fix) : ['mi', 'mn', 'mo', 'mtext'].includes(tag) ? '' : []) : children];
+  return fix(semantics[2][0]);
+}
+
+test('formulas become Word formulas', () => {
+  const omml = Object.fromEntries(Object.entries(formulas).map(([name, { html }]) => [name, toOmml(mathTree(html))]));
+  assert.match(omml.fraction, /<m:f><m:num>.*<m:rad>.*<m:degHide m:val="1"\/>.*<\/m:num><m:den>/);
+  assert.match(omml.sum, /<m:nary><m:naryPr><m:chr m:val="∑"\/><m:limLoc m:val="undOvr"\/>/);
+  // The sum contains i², but not the equals sign.
+  assert.match(omml.sum, /<m:e><m:sSup>.*<\/m:sSup><\/m:e><\/m:nary>/);
+  assert.match(omml.integral, /<m:chr m:val="∫"\/><m:limLoc m:val="subSup"\/>/);
+  assert.match(omml.matrix, /<m:begChr m:val="\("\/><m:endChr m:val="\)"\/>/);
+  assert.equal(omml.matrix.match(/<m:mr>/g).length, 2);
+  assert.match(omml.cases, /<m:begChr m:val="{"\/><m:endChr m:val=""\/>/);
+  assert.match(omml.accents, /<m:acc>.*<m:bar>.*ℝ.*ℒ.*𝐰/u);
+  assert.match(omml.limit, /<m:limLow>/);
+  assert.match(omml.chinese, /总收益/);
+  for (const [name, xml] of Object.entries(omml)) {
+    const open = [];
+    for (const [, close, tag, own] of xml.matchAll(/<(\/?)([\w:]+)[^>]*?(\/?)>/g)) {
+      if (own) continue;
+      if (close) assert.equal(open.pop(), tag, name);
+      else open.push(tag);
+    }
+    assert.deepEqual(open, [], name);
+  }
+  assert.equal(styled('Rh1', 'double-struck'), 'ℝ𝕙𝟙');
+  assert.equal(styled('h中', 'italic'), 'ℎ中');
+});
+
+function unzip(data) {
+  const files = {};
+  let at = data.readUInt32LE(data.length - 6);
+  while (data.readUInt32LE(at) === 0x02014b50) {
+    const [method, check, size, name, start] = [data.readUInt16LE(at + 10), data.readUInt32LE(at + 16), data.readUInt32LE(at + 20), data.readUInt16LE(at + 28), data.readUInt32LE(at + 42)];
+    const body = start + 30 + name;
+    const packed = data.subarray(body, body + size);
+    const content = method === 8 ? zlib.inflateRawSync(packed) : packed;
+    assert.equal(zlib.crc32(content), check);
+    files[data.toString('utf8', at + 46, at + 46 + name)] = content;
+    at += 46 + name;
+  }
+  return files;
+}
+
+test('ZIP files can be read, with Chinese names and binary content', async () => {
+  const bytes = Uint8Array.from({ length: 5000 }, (_, i) => i % 256);
+  const files = unzip(Buffer.from(await zip([['中文.txt', '内容'.repeat(1000)], ['b.bin', bytes]], new Date(2026, 0, 2))));
+  assert.equal(files['中文.txt'].toString(), '内容'.repeat(1000));
+  assert.deepEqual([...files['b.bin']], [...bytes]);
+});
+
+test('Word: unusual content stays valid', async () => {
+  const cell = (blocks) => ({ align: 'left', span: 1, blocks });
+  const file = await toDocx(
+    chat([
+      p('a\u0000b & <c> "d" \ud800 e'),
+      p(text('link', { a: 'https://e.com/?a=1&b=2' }), { t: 'img', image: null, alt: 'Chart', width: 100 }),
+      { t: 'list', ordered: true, start: 4, items: [{ done: null, blocks: [{ t: 'code', lang: '', text: 'x\n\ty' }] }, { done: null, blocks: [] }] },
+      { t: 'table', rows: [{ head: true, cells: [cell([p('h')]), cell([])] }, { head: false, cells: [cell([{ t: 'list', ordered: false, start: 1, items: [{ done: true, blocks: [p('x')] }] }])] }] },
+      { t: 'card', lines: ['One', 'Two'], href: null, images: [] },
+    ]),
+  );
+  const parts = unzip(Buffer.from(file));
+  const xml = parts['word/document.xml'].toString();
+  assert.ok(xml.includes('ab &amp; &lt;c&gt; &quot;d&quot; \ufffd e'));
+  assert.ok(xml.includes('[Picture that could not be read: Chart]'));
+  assert.ok(parts['word/_rels/document.xml.rels'].toString().includes('Target="https://e.com/?a=1&amp;b=2" TargetMode="External"'));
+  assert.ok(parts['word/numbering.xml'].toString().includes('<w:startOverride w:val="4"/>'));
+  assert.ok(xml.includes('☑ '));
+  assert.doesNotMatch(xml, /<\/w:tcPr><\/w:tc>/, 'a cell without a paragraph');
+  assert.ok(xml.includes('w:t xml:space="preserve">x</w:t><w:br/><w:tab/>'));
+});

@@ -1,0 +1,20 @@
+// What all formats have in common.
+export const SPEAKERS = { user: 'You', assistant: 'Muse' };
+
+const two = (number) => String(number).padStart(2, '0');
+const day = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+
+export function subtitle({ count, total, date }) {
+  const messages = `${count === total ? '' : `${count} of `}${total} message${total === 1 ? '' : 's'}`;
+  return `Exported from muse.ai on ${day(date)} at ${two(date.getHours())}:${two(date.getMinutes())} · ${messages}`;
+}
+
+// A name that is allowed on macOS, Windows and Linux.
+export function fileName({ title, date }, extension) {
+  const safe = title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
+  return `${[...safe].slice(0, 80).join('').trim() || 'Muse chat'} ${day(date)}.${extension}`;
+}
+
+export const pictureNote = (alt) => (alt ? `Picture: ${alt}` : 'Picture');
+export const missingPictureNote = (alt) => (alt ? `Picture that could not be read: ${alt}` : 'Picture that could not be read');
+export const EMPTY_NOTE = 'Muse showed nothing for this message';

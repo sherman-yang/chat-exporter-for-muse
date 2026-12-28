@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chat Exporter for Muse</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/96.png" alt="" width="36" height="36" />
+      <div>
+        <h1>Chat Exporter</h1>
+        <p id="status" role="status">Loading…</p>
+      </div>
+    </header>
+    <p id="error" role="alert" hidden></p>
+    <form id="options" hidden>
+      <fieldset>
+        <legend>Format</legend>
+        <div class="formats">
+          <label><input type="radio" name="format" value="pdf" checked /><span><b>PDF</b><small>Print window</small></span></label>
+          <label><input type="radio" name="format" value="docx" /><span><b>Word</b><small>.docx file</small></span></label>
+          <label><input type="radio" name="format" value="md" /><span><b>Markdown</b><small>.md file</small></span></label>
+          <label><input type="radio" name="format" value="copy" /><span><b>Copy</b><small>As Markdown</small></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Messages</legend>
+        <div class="choices">
+          <label><input type="radio" name="messages" value="all" checked /><span>All messages</span></label>
+          <label><input type="radio" name="messages" value="muse" /><span>Only Muse’s answers</span></label>
+          <label><input type="radio" name="messages" value="pick" /><span>Choose messages</span></label>
+        </div>
+      </fieldset>
+      <button id="export" class="primary" type="submit">Export</button>
+    </form>
+    <section id="progress" aria-label="Progress" hidden>
+      <progress id="bar"></progress>
+      <p id="hint">Keep the Muse tab in front. The chat scrolls while it is read.</p>
+      <button id="cancel" class="secondary" type="button">Cancel</button>
+    </section>
+    <form id="picker" hidden>
+      <div class="tools">
+        <span id="picked" role="status"></span>
+        <button id="pick-all" type="button">All</button>
+        <button id="pick-none" type="button">None</button>
+      </div>
+      <ul id="messages" aria-label="Messages"></ul>
+      <div class="row">
+        <button id="back" class="secondary" type="button">Back</button>
+        <button id="export-picked" class="primary" type="submit">Export</button>
+      </div>
+    </form>
+    <button id="copy-now" class="primary" type="button" hidden>Copy now</button>
+    <footer>
+      Unofficial, not affiliated with Meta
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
