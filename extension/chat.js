@@ -1,5 +1,12 @@
-// Talks to capture.js in the muse.ai tab.
-export const ask = (tabId, type, details = {}) => chrome.tabs.sendMessage(tabId, { type, ...details }, { frameId: 0 });
+// Talks to capture.js in the muse.ai tab. Every question can be asked again without harm.
+export async function ask(tabId, type, details = {}) {
+  for (let tries = 1; tries <= 3; tries++) {
+    if (tries > 1) await new Promise((resolve) => setTimeout(resolve, 150));
+    const answer = await chrome.tabs.sendMessage(tabId, { type, ...details }, { frameId: 0 });
+    if (answer !== undefined) return answer; // Chrome gives undefined if an answer got lost
+  }
+  throw new Error('The Muse page didn’t answer. Nothing was saved. Please try again.');
+}
 
 // Fetches the messages that were chosen for the export.
 export async function fetchChat(tabId) {

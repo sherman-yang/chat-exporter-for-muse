@@ -90,6 +90,13 @@ test('Markdown: $ is escaped only next to formulas', () => {
   assert.equal(markdown(p({ ...formula, display: true })), '$$\nx|y\n$$');
 });
 
+test('Markdown: a link after an exclamation mark stays a link', () => {
+  const link = { t: 'text', s: 'x', a: 'https://e.com/p.png' };
+  assert.equal(markdown(p({ t: 'text', s: 'see!' }, link)), 'see\\![x](https://e.com/p.png)');
+  assert.equal(markdown(p({ t: 'text', s: 'see!' }, { ...link, b: 1 })), 'see\\![**x**](https://e.com/p.png)');
+  assert.equal(markdown(p(link, { t: 'text', s: ' see!' })), '[x](https://e.com/p.png) see!');
+});
+
 test('Markdown: a formula can’t become a tag or a picture in viewers without formulas', () => {
   const of = (tex, display = false) => markdown(p({ t: 'math', tex, tree: null, display }));
   assert.equal(of('a <img src="https://e.com/p.png"> b'), '$a < img src="https://e.com/p.png"> b$');

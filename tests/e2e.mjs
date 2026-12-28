@@ -76,6 +76,11 @@ const expectFailure = ({ chat, openPopup, files }) => async (query, expectedErro
   await during?.(page, popup);
   const text = await popup.ends();
   assert.match(text, expectedError);
+  // The reason stays available, in case the first answer got lost.
+  if (!text.startsWith('Cancelled')) {
+    const state = await popup.eval(`import('./chat.js').then(async ({ ask }) => ask((await chrome.tabs.query({ active: true, currentWindow: true }))[0].id, 'state'))`);
+    assert.deepEqual([state.status, state.error], ['failed', text]);
+  }
   await sleep(300);
   assert.equal(files().length, before, 'a file was saved');
   await popup.close();

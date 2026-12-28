@@ -92,7 +92,11 @@ function inline(parts, options, before = '', after = '') {
     return list
       .map(({ value, parts: group }, i) => {
         const [left, right] = edges(list, i);
-        if (!value) return inline(group, options, left, right);
+        if (!value) {
+          const text = inline(group, options, left, right);
+          // "!" directly before a link would turn the link into a picture.
+          return mark === 'a' && i < list.length - 1 ? text.replace(/!$/, '\\!') : text;
+        }
         return make(group.map(({ [mark]: _, ...rest }) => rest), value, left, right);
       })
       .join('');

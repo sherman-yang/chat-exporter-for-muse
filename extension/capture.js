@@ -606,7 +606,6 @@
   function state() {
     if (job.status === 'done' && !isCurrent(job.result)) job = { status: 'idle' };
     const { status, found, read, waiting, error, result } = job;
-    if (status === 'failed') job = { status: 'idle' }; // reported once
     return {
       status, found, read, waiting, error,
       title: result?.title ?? chatName(),
