@@ -2,7 +2,7 @@
 
 **English** | [简体中文](PRIVACY.zh-CN.md)
 
-Chat Exporter for Muse ("the extension") · Effective December 28, 2026
+Chat Exporter for Muse ("the extension") · Effective December 29, 2026
 
 The extension saves your own muse.ai chats as files on your computer. The developer never receives any of your data.
 
@@ -20,12 +20,13 @@ Before the extension reads anything, it lists this data and asks you to agree. I
 ## Where the data is kept
 
 - The chat is kept in the memory of the muse.ai tab until you reload or close the tab, and in the print page until you close it. The extension doesn't save it anywhere else.
+- The title of the print page is the name of the chat, because Chrome suggests it as the name of the PDF file. So after a PDF export, that name is in Chrome's history until you delete it there.
 - The file is saved where Chrome saves your downloads, or where you choose in the print window. With "Copy", the text is on your clipboard.
 - Your agreement and your last choice are saved in your Chrome profile and are deleted when you remove the extension.
 
 ## Who the data is shared with
 
-Nobody. The extension has no server, no analytics and no advertising, and it does not send, sell or transfer data. While it scrolls, muse.ai loads older messages as it does when you scroll yourself. What muse.ai does with your data is covered by Meta's own privacy policy.
+Nobody. The extension has no server, no analytics and no advertising, and it does not send, sell or transfer data. While it scrolls, muse.ai loads older messages as it does when you scroll yourself. To copy a picture of the chat, the extension may load it again from the address where muse.ai gets it, usually one of Meta's picture servers. This request has no cookies and nothing from the chat except the address of the picture. As with every picture on a website, the server sees your IP address. What muse.ai does with your data is covered by Meta's own privacy policy.
 
 The links in the popup open the Chrome Web Store or GitHub, only when you click them. They pass on nothing about you or your chats.
 

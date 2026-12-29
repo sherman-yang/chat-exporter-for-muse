@@ -9,20 +9,27 @@
       "muse to pdf",
       "muse chat to word",
       "muse to markdown",
-      "muse chat to another ai"
+      "muse chat to another ai",
+      "backup muse chats",
+      "muse chat transfer",
+      "muse docx"
     ],
     "zh_CN": [
       "muse 导出",
       "muse 对话导出",
       "muse 聊天记录",
       "muse 保存 PDF",
-      "muse 对话 别的 AI"
+      "muse 对话 别的 AI",
+      "muse 对话 备份",
+      "muse 迁移",
+      "muse 导出 word"
     ],
     "zh_TW": [
       "muse 匯出",
       "muse 對話 匯出",
       "muse 聊天記錄",
-      "muse 對話 別的 AI"
+      "muse 對話 別的 AI",
+      "muse 備份"
     ],
     "ja": [
       "muse エクスポート",

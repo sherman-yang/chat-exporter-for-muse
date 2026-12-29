@@ -38,7 +38,7 @@ The texts and answers for the [developer dashboard](https://chrome.google.com/we
 | Permission | Justification |
 | --- | --- |
 | `activeTab` | Gives access to the muse.ai tab in front, only after the user clicks the icon. The extension needs it to see that the tab shows muse.ai and to read the open chat. It has no access to any other tab or website. |
-| `scripting` | Runs the packaged file capture.js in that muse.ai tab. It scrolls through the open chat and reads its messages, so that they can be saved as a file. It changes nothing and sends nothing. |
+| `scripting` | Runs the packaged file capture.js in that muse.ai tab. It scrolls through the open chat and reads its messages, so that they can be saved as a file. It changes nothing and sends the chat nowhere. To copy a picture of the chat, it may load it again from the address where the page gets it. |
 
 **Remote code:** No, I am not using remote code. All code is inside the package.
 
@@ -49,7 +49,7 @@ The texts and answers for the [developer dashboard](https://chrome.google.com/we
 - Personal communications: the messages of the chat that the user exports.
 - Website content: the pictures and links in that chat, and its name.
 
-Both are handled only on the user's computer to create the file, and are never sent to the developer or anyone else. "Web history" doesn't apply: the extension looks at the address of the tab in front only to see whether it is muse.ai, and doesn't save it.
+Both are handled only on the user's computer to create the file, and are never sent to the developer or anyone else. Pictures may be loaded again from the address where muse.ai gets them, without cookies. "Web history" doesn't apply: the extension looks at the address of the tab in front only to see whether it is muse.ai, and doesn't save it.
 
 All three certifications apply: the data is not sold or transferred to third parties, it is not used for anything but the single purpose, and it is not used to determine creditworthiness or for lending.
 

@@ -19,4 +19,12 @@ export const pictureNote = (alt) => (alt ? `Picture: ${alt}` : 'Picture');
 export const missingPictureNote = (alt) => (alt ? `Picture that could not be read: ${alt}` : 'Picture that could not be read');
 export const EMPTY_NOTE = 'Muse showed nothing for this message';
 
+// Things that a complete export still can't show. They are marked in the file too.
+export function gaps({ unreadable, empty }) {
+  const list = [];
+  if (unreadable) list.push(`${unreadable} picture${unreadable === 1 ? '' : 's'} couldn’t be read`);
+  if (empty) list.push(`Muse showed nothing for ${empty} message${empty === 1 ? '' : 's'}`);
+  return list.length > 0 ? `${list.join('. ')}. The export marks the places.` : '';
+}
+
 export const UNSURE = 'muse.ai may not have loaded the oldest messages. Please check that the export starts with the first message of the chat.';

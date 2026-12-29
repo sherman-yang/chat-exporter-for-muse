@@ -137,7 +137,7 @@ const images = {
   'store/images/2-result.png': [1280, 800, 1, screenshot('Tables and formulas stay intact', 'In Word, you can go on editing them.', frame('print.html#1', 540, 1.16)).replace('.text { width: 480px }', '.text { width: 440px }')],
   'store/images/5-private.png': [1280, 800, 1, screenshot('Only on your computer', 'It asks first. No server, no account, no tracking, no ads.', frame('popup.html#consent', 340, 1.45), dark)],
   'store/images/promo-small.png': [440, 280, 1, base(440, 280, banner, artwork(150))],
-  'store/images/promo-marquee.png': [1400, 560, 1, base(1400, 560, `${banner} body { gap: 110px; color: #17333a } h1 { font-size: 84px; line-height: 1.08; letter-spacing: -2px } p { margin-top: 14px; font-size: 44px; color: #47626a }`, `${artwork(270)}<div><h1>Chat<br>Exporter</h1><p>for Muse</p></div>`)],
+  'store/images/promo-marquee.png': [1400, 560, 1, base(1400, 560, `${banner} body { gap: 80px; color: #17333a } h1 { font-size: 72px; line-height: 1.08; letter-spacing: -2px } p { margin-top: 14px; font-size: 36px; line-height: 1.25; color: #47626a }`, `${artwork(230)}<div><h1>Chat Exporter<br>for Muse</h1><p>Keep your chat, or<br>take it to another AI</p></div>`)],
   'assets/screenshot.png': [340, 581, 2, null],
 };
 

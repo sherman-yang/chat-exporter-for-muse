@@ -1,11 +1,11 @@
 Gardez toute votre discussion Muse, ou confiez-la à une autre IA. Exportez-la en PDF, Word ou Markdown.
 
 DEUX RAISONS D’EXPORTER
-- La garder : une copie sur votre ordinateur, à lire, chercher, imprimer et partager sans muse.ai
-- La transmettre : copiez tout, collez-le dans une autre IA et continuez là-bas. On voit qui a dit quoi. Les images deviennent de courtes notes
+- La garder : une sauvegarde sur votre ordinateur, à lire, chercher, imprimer et partager sans muse.ai
+- La transférer : copiez tout, collez-le dans une autre IA et continuez là-bas. On voit qui a dit quoi. Les images deviennent de courtes notes
 
 CE QUI CHANGE
-muse.ai charge les anciens messages par lots et n’affiche que ceux proches de la partie visible. Cet outil fait tout défiler, attend les parties lentes et compare ce qu’il a lu à la liste de la page. Si un élément ne peut pas être lu, aucun fichier n’est créé et vous en êtes informé.
+muse.ai charge les anciens messages par lots et n’affiche que ceux proches de la partie visible. Cet outil fait tout défiler, attend les parties lentes et compare ce qu’il a lu à la liste de la page. Si un élément ne peut pas être lu, aucun fichier n’est créé et vous en êtes informé. Si les plus anciens risquent de manquer, un avertissement s’affiche.
 
 CE QUE VOUS OBTENEZ
 - Word (.docx) avec de vrais tableaux et des formules modifiables

@@ -1,5 +1,5 @@
 import { fetchChat } from './chat.js';
-import { fileName, UNSURE } from './formats/common.js';
+import { fileName, gaps, UNSURE } from './formats/common.js';
 import { buildPage } from './formats/print.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +15,7 @@ try {
   document.title = fileName(chat, 'pdf').replace(/\.pdf$/, '');
   await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
   await document.fonts.ready;
-  $('status').textContent = chat.unsure ? UNSURE : 'In the print window, choose “Save as PDF” as the destination.';
+  $('status').textContent = [gaps(chat), chat.unsure ? UNSURE : 'In the print window, choose “Save as PDF” as the destination.'].join(' ').trim();
   $('print').hidden = false;
   $('print').addEventListener('click', () => print());
   document.body.dataset.ready = 'true';

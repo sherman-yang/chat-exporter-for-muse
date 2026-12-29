@@ -19,16 +19,16 @@ const ANSWERS = {
   lists: `<p>{id} Steps:</p><ol start="3" class="list-inside"><li>Third step</li><li><p>Fourth step</p><ul><li>nested <strong>point</strong></li><li>another<ul><li>deep point</li></ul></li></ul></li></ol><ul><li><input type="checkbox" checked disabled> done task</li><li><input type="checkbox" disabled> open task</li></ul>${RULE}<p>After the line.</p>`,
   table: '<h2>{id} 报告</h2><p>下面是<strong>“示例表格”</strong>的数据：</p><div class="ur-sm-table"><table><thead data-sticky-header><tr><th>名称</th><th class="right">价格</th><th>备注</th></tr></thead><tbody><tr><td>苹果</td><td class="right">12.50</td><td><strong>甜</strong>，脆</td></tr><tr><td>梨 | 桃</td><td class="right">8.00</td><td><code>a|b</code></td></tr><tr><td>合计</td><td class="right">20.50</td><td></td></tr></tbody></table></div><h3>小结</h3><p>两项合计 20.50。</p>',
   code: `<p>{id} Run this:</p>${codeBlock('Python', 'python', ['def total(rows):', '    # adds the prices', '    return sum(row["price"] for row in rows)', '', 'print("``` done")'])}<p>That is all.</p>`,
-  formulas: () => `<p>{id} Energy is ${formula('inline')} and the label is ${formula('chinese')}.</p>${['fraction', 'sum', 'integral', 'matrix', 'cases', 'accents', 'limit', 'aligned'].map((name) => `<p>${formula(name)}</p>`).join('')}`,
+  formulas: () => `<p>{id} Energy is ${formula('inline')} and the label is ${formula('chinese')}.</p>${['fraction', 'sum', 'integral', 'matrix', 'cases', 'accents', 'limit', 'aligned', 'stacked', 'under', 'modulo', 'emptyCases'].map((name) => `<p>${formula(name)}</p>`).join('')}`,
   links: '<p>{id} See <span class="contents"><a href="https://example.com/a?b=1&amp;c=2" role="button"><span><span><img class="small-icon" src="/icon.png" alt=""></span></span><span>Example site</span></a></span> or <a href="mailto:hello@example.com">write</a>.</p><blockquote><p>A quote</p><blockquote><p>inside a quote</p></blockquote></blockquote>',
-  picture: '<p>{id} Here is the picture:</p><p><img class="photo" src="/photo.png?{id}" alt="A blue and orange test picture"></p>',
+  picture: '<p>{id} Here is the picture:</p><p><img class="photo" src="https://pictures.example/photo.png?{id}" alt="A blue and orange test picture"></p>',
   diagram: '<p>{id} The plan:</p><div class="hatch-md-mermaid"><div class="hatch-md-mermaid-zoom-controls"><button type="button"><svg width="16" height="16"></svg></button></div><div class="hatch-md-mermaid-svg" role="img"><svg width="300" height="80" viewBox="0 0 300 80"><style>rect { fill: #ffe9b0; stroke: #8a6100; }</style><rect x="5" y="20" width="110" height="40"></rect><path d="M115 40h70" stroke="#333"></path><rect x="185" y="20" width="110" height="40"></rect><foreignObject x="5" y="28" width="110" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center">开始</div></foreignObject><text x="222" y="45">End</text></svg></div></div>',
   languages: '<p>{id} 简体中文、繁體中文、日本語のテスト、한국어 테스트, Ελληνικά, Русский, العربية, 😀👩‍👩‍👧.</p>',
 };
 
 const user = (inner) => `<div class="opacity-100"><div class="user">${inner}</div><div class="actions"><button type="button"><svg></svg></button></div></div>`;
 const youSay = '<span class="sr-only" data-copy-exclude="true">You:</span>';
-const answer = (inner) => `<div class="opacity-100"><div data-hatch-assistant-message-body="true"><div class="assistant"><div class="prose"><div class="ur-sm">${inner}</div></div></div>${ACTIONS}</div></div>`;
+const answer = (inner) => `<div class="opacity-100"><div data-hatch-assistant-message-body="true"><div class="assistant"><div class="prose"><div class="ur-sm" data-hatch-markdown-streaming="false">${inner}</div></div></div>${ACTIONS}</div></div>`;
 
 const QUESTIONS = [
   (id) => user(`${youSay}<p class="prewrap">${id} Please explain\nthis on two lines.</p>`),
@@ -42,7 +42,7 @@ const CARDS = [
   (id) => `<div class="opacity-100"><div data-hatch-assistant-message-body="true"><div data-copy-exclude=""><section class="card"><img class="badge" aria-hidden="true" alt="" src="/icon.png"><h3>${id} Goal created</h3><p>Water the plants</p><button type="button"><span>Open goals</span></button></section></div></div></div>`,
   (id) => `<div class="opacity-100"><div><span role="button" class="hatch-chat-letter-widget card"><span><span>${id} A letter for you</span></span><span>From robin</span></span></div></div>`,
   (id) => `<div class="opacity-100"><div data-copy-exclude=""><div><button type="button" class="card"><div><p>${id} Task done</p><p>The report was sent</p></div></button></div></div>${ACTIONS}</div>`,
-  (id) => `<div class="opacity-100"><div data-copy-exclude=""><div role="button" class="card"><img class="preview" src="/photo.png?${id}" alt="Preview"><div><p>${id} Plant space</p><p>Ready</p></div></div></div></div>`,
+  (id) => `<div class="opacity-100"><div data-copy-exclude=""><div role="button" class="card"><img class="preview" src="https://pictures.example/photo.png?${id}" alt="Preview"><div><p>${id} Plant space</p><p>Ready</p></div><video src="/film.mp4"></video></div></div></div>`,
 ];
 
 function makeMessages(count, only) {

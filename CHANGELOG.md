@@ -2,6 +2,15 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.0.1
+
+- Pictures appear in PDF and Word files. Before, most of them were only marked as unreadable
+- Word files also work with formulas that have something above or below a sign, and with empty tables of formulas
+- Nothing is saved while Muse is still writing, even if it pauses
+- Waits longer for older messages. After a warning, a new export reads the chat again
+- If you closed the popup, it tells you at the next opening how the export ended
+- Notes about missing pictures count only the messages you chose, and PDF shows them too. Videos in cards are marked
+
 ## 1.0.0
 
 First version.

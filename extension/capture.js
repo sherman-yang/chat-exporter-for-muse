@@ -1,6 +1,7 @@
 // Runs inside the muse.ai page after a click on the toolbar icon. It scrolls once through
 // the open chat, reads every message and hands the result to the popup or the print page.
-// It changes nothing on the page and sends nothing anywhere.
+// It changes nothing on the page and sends the chat nowhere. The only requests are for
+// pictures of the chat, at the addresses where the page gets them.
 //
 // A message becomes { id, role, blocks }. The blocks are plain data, never HTML:
 //   { t: 'p', c }                       c is a list of inline parts
@@ -36,15 +37,20 @@
   // name of its own belongs to something else, such as the refresh of the whole chat.
   const LOADING = '[data-visualcompletion="loading-state"]';
   const LOADING_OLDER = `${LOADING}:not([data-hatch-loading-state])`;
+  // Finished answers have the value "false".
+  const WRITING = '[data-hatch-markdown-streaming]:not([data-hatch-markdown-streaming="false"])';
 
   const STEP = 0.9; // of the visible height, so that no message is skipped
   const TICK_MS = 16;
   const DRAW_MS = 4000; // how long a message in view may take to appear
   const RETRY_MS = 8000; // the same in the second try
-  const QUIET_MS = 4000; // no older messages and no loading sign for this long: the start is reached
+  const QUIET_MS = 10000; // no older messages and no loading sign for this long: the start is reached
   const STUCK_MS = 40000; // a loading sign without new messages for this long: Muse is stuck
   const SIGNLESS_MS = 3000; // so slow a batch should have shown a loading sign
   const MAX_PICTURE = 2000; // pixels on the longer side
+  const PICTURE_MS = 15000; // how long one try to load a picture may take
+  const PICTURE_TRIES = 2;
+  const PICTURES_AT_ONCE = 4;
   const PART_SIZE = 8_000_000; // characters in one answer to the popup
   const ICON = 32; // pictures up to this size are decoration, such as website icons
   const CARD_ICON = 100;
@@ -57,6 +63,9 @@
 
   const MARKS = { STRONG: 'b', B: 'b', EM: 'i', I: 'i', DEL: 'd', S: 'd', STRIKE: 'd', U: 'u', INS: 'u', CODE: 'x', KBD: 'x', SAMP: 'x', SUP: 'sup', SUB: 'sub' };
   const IGNORED = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'TITLE']);
+
+  // Can't be exported, so a word marks the place.
+  const MEDIA = { VIDEO: 'Video', AUDIO: 'Audio' };
 
   const isHidden = (element) =>
     element.classList.contains('sr-only') || element.getAttribute('aria-hidden') === 'true';
@@ -79,7 +88,10 @@
           else lines.push(text);
           paragraph = parent;
         } else if (child.nodeType === Node.ELEMENT_NODE && !IGNORED.has(child.tagName) && (withControls || !isControl(child)) && !isHidden(child)) {
-          visit(child);
+          if (MEDIA[child.tagName]) {
+            lines.push(MEDIA[child.tagName]);
+            paragraph = null;
+          } else visit(child);
         }
       }
     };
@@ -103,6 +115,8 @@
   class Reader {
     pictures = [];
     #known = new Map();
+    #loads = new Map();
+    #queues = [];
 
     // Returns the blocks, or null while Muse is still drawing the message.
     read(message) {
@@ -172,7 +186,7 @@
           if (picture) line.push(picture);
           return;
         }
-        if (tag === 'VIDEO' || tag === 'AUDIO') return add({ t: 'card', lines: [tag === 'VIDEO' ? 'Video' : 'Audio'], href: null, images: [] });
+        if (MEDIA[tag]) return add({ t: 'card', lines: [MEDIA[tag]], href: null, images: [] });
         if (tag === 'SVG') return;
 
         const style = getComputedStyle(child);
@@ -311,20 +325,36 @@
       return { t: 'img', image: this.pictures.length - 1, alt: 'Diagram', width: Math.round(width) };
     }
 
-    // Copies the pixels, because the address of a picture stops working later.
+    // Copies the pixels, because the address of a picture stops working later. Most pictures
+    // come from Meta's picture servers. Chrome doesn't let a page copy such a picture from the
+    // screen, so it is loaded once more in the way that allows it.
     pixels(source) {
       const key = source.currentSrc || source.src;
       if (this.#known.has(key) && this.pictures[this.#known.get(key)]?.key === key) return this.#known.get(key);
       const picture = encode(source, source.naturalWidth, source.naturalHeight);
-      if (!picture) return null;
-      this.pictures.push({ key, ...picture });
+      if (!picture && !/^https?:/.test(key)) return null;
+      this.pictures.push({ key, ...(picture ?? { loading: this.#loadAgain(key) }) });
       this.#known.set(key, this.pictures.length - 1);
       return this.pictures.length - 1;
     }
 
-    // Diagrams are turned into pixels at the end, because that takes a moment.
+    // One load for each address, however often the message is read, and only a few at a time.
+    #loadAgain(address) {
+      if (!this.#loads.has(address)) {
+        const queue = this.#loads.size % PICTURES_AT_ONCE;
+        this.#queues[queue] = Promise.resolve(this.#queues[queue]).then(() => loadPicture(address));
+        this.#loads.set(address, this.#queues[queue]);
+      }
+      return this.#loads.get(address);
+    }
+
+    // Waits for the pictures that are still loading, and turns diagrams into pixels.
     async finish() {
       for (const picture of this.pictures) {
+        if (picture.loading) {
+          Object.assign(picture, await picture.loading);
+          delete picture.loading;
+        }
         if (!picture.svg) continue;
         const image = new Image();
         image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(picture.svg)}`;
@@ -334,6 +364,23 @@
       }
       for (const picture of this.pictures) delete picture.key;
     }
+  }
+
+  // Without cookies. A slow first try still counts while the second one runs.
+  async function loadPicture(address) {
+    const tries = [];
+    while (tries.length < PICTURE_TRIES) {
+      tries.push(new Promise((resolve, reject) => {
+        const image = new Image();
+        image.crossOrigin = 'anonymous';
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = address;
+      }));
+      const image = await Promise.race([Promise.any(tries).catch(() => null), sleep(PICTURE_MS)]);
+      if (image) return encode(image, image.naturalWidth, image.naturalHeight);
+    }
+    return null;
   }
 
   // PNG for pictures with transparent parts, JPEG for the others.
@@ -441,7 +488,8 @@
   // ---- reading the whole chat ----------------------------------------------------
 
   let job = { status: 'idle' };
-  const isRunning = () => ['loading', 'reading'].includes(job.status);
+  let doubted = null; // the first message of a chat that may have older ones
+  const isRunning = () => ['loading', 'reading', 'pictures'].includes(job.status);
 
   async function readChat(current) {
     const page = location.pathname;
@@ -562,7 +610,7 @@
       const last = messagesIn(scroller).at(-1);
       const text = last.textContent;
       await pause(700);
-      if (last.textContent !== text && !last.querySelector(UNDRAWN)) {
+      if (last.querySelector(WRITING) || (last.textContent !== text && !last.querySelector(UNDRAWN))) {
         throw new Problem('Muse is still writing. Wait until the answer is finished, then export again. Nothing was saved.');
       }
 
@@ -576,18 +624,28 @@
         const count = Math.max(missing.length, absent);
         throw new Problem(`${count} of ${entries.filter(({ id }) => id).length} messages couldn’t be read, so nothing was saved. Reload the page and try again.`);
       }
-      await reader.finish();
+      // What was read belongs to this state of the chat, even if it changes while pictures load.
+      const title = chatName();
+      const mark = fingerprint(scroller);
+      let finished = false;
+      const pictures = reader.finish().then(() => (finished = true));
+      for (current.status = 'pictures'; !finished;) await pause(50);
+      await pictures;
+      // A second try that brings no older message doesn't remove the doubt.
+      const first = entries.find(({ id }) => id).id;
+      if (doubted === first) unsure = true;
+      doubted = unsure ? first : null;
       const items = entries.map(({ id, time }) => (id ? captured.get(id) : { time }));
       const found = items.filter(({ id }) => id);
+      for (const place of picturesIn(items)) if (!reader.pictures[place.image]?.data) place.image = null;
       if (new Set(found.map(({ id }) => id)).size !== found.length) throw new Problem('muse.ai lists a message twice, so the export may be wrong. Nothing was saved.');
       return {
-        title: chatName(),
+        title,
         unsure,
         items,
         pictures: reader.pictures,
-        unreadable: picturesIn(items).filter((image) => !reader.pictures[image]?.data).length,
-        empty: found.filter(({ blocks }) => blocks.some(({ t }) => t === 'empty')).length,
-        fingerprint: fingerprint(scroller),
+        ...countGaps(items),
+        fingerprint: mark,
         lastText: last.querySelector(UNDRAWN) ? null : text,
       };
     } finally {
@@ -596,15 +654,20 @@
     }
   }
 
-  // The numbers of all pictures in a list of messages.
+  // All places with a picture in a list of messages.
   function picturesIn(items) {
-    const numbers = [];
+    const places = [];
     JSON.stringify(items, (key, value) => {
-      if (value?.t === 'img') numbers.push(value.image);
+      if (value?.t === 'img') places.push(value);
       return value;
     });
-    return numbers;
+    return places;
   }
+
+  const countGaps = (items) => ({
+    unreadable: picturesIn(items).filter(({ image }) => image === null).length,
+    empty: items.filter(({ blocks }) => blocks?.some(({ t }) => t === 'empty')).length,
+  });
 
   // Every export has an ID, and an ID is started only once. If an answer gets lost and the
   // popup asks again, it gets the running or finished export instead of a second one.
@@ -643,9 +706,9 @@
 
   function state() {
     if (job.status === 'done' && !isCurrent(job.result)) job = { status: 'idle' };
-    const { id, status, found, read, waiting, error, result } = job;
+    const { id, status, found, read, waiting, error, seen, result } = job;
     return {
-      id, status, found, read, waiting, error,
+      id, status, found, read, waiting, error, seen,
       title: result?.title ?? chatName(),
       hasChat: document.querySelector(MESSAGE) !== null,
       unreadable: result?.unreadable,
@@ -692,7 +755,8 @@
         pieces.push({ item });
       }
     }
-    for (const number of new Set(picturesIn(pieces))) if (pictures[number]?.data) pieces.push({ number, picture: pictures[number] });
+    const gaps = countGaps(pieces.map(({ item }) => item));
+    for (const number of new Set(picturesIn(pieces).map(({ image }) => image))) if (number !== null) pieces.push({ number, picture: pictures[number] });
     const parts = [[]];
     let size = 0;
     for (const piece of pieces) {
@@ -704,8 +768,9 @@
       parts.at(-1).push(piece);
       size += length;
     }
-    job.export = { title, unsure, total: items.filter(({ id }) => id).length, count: chosen.size, parts };
-    return { ok: true };
+    job.export = { title, unsure, ...gaps, total: items.filter(({ id }) => id).length, count: chosen.size, parts };
+    job.seen = true;
+    return { unsure, ...gaps };
   }
 
   function part(index) {
@@ -722,6 +787,8 @@
     state,
     start: ({ id }) => start(id),
     cancel: ({ id }) => cancel(id),
+    // The popup has shown how this export ended.
+    seen: ({ id }) => void (job.id === id && (job.seen = true)),
     list: () => (job.result ? list() : null),
     choose: ({ ids }) => (job.result ? choose(ids) : null),
     part: ({ index }) => part(index),

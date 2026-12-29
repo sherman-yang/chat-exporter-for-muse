@@ -43,7 +43,12 @@ function user(browser, downloads) {
     popup.pick = async (format, messages = 'all') => {
       await popup.click(`[value="${format}"]`);
       await popup.click(`[value="${messages}"]`);
-      await popup.click('#export');
+      await popup.go('#export');
+    };
+    // Forgets the message of the export before, so that ends() can't take it for the new one.
+    popup.go = async (button) => {
+      await popup.eval(`(document.getElementById('status').textContent = '', true)`);
+      await popup.click(button);
     };
     popup.ends = async (seconds = 40) => {
       await until(async () => (await popup.error()) || /^(Saved|Copied|Print page|Cancelled)/.test(await popup.status()), 'the end of the export', seconds);
@@ -122,6 +127,7 @@ const groups = {
       assert.ok(text.includes('*[Picture: Diagram]*'));
       assert.ok(text.includes('> **msg-0043 Goal created**\\\n> Water the plants'));
       assert.ok(text.includes('> **msg-0087 Task done**\\\n> The report was sent'));
+      assert.ok(text.includes('> **msg-0109 Plant space**\\\n> Ready\\\n> Video'));
       assert.doesNotMatch(text, /👍|Reacted|You:|Open goals/, 'parts of the interface');
       keep(file);
     });
@@ -199,7 +205,7 @@ const groups = {
       await rows(`[8].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))`);
       await rows('[5].click()');
       assert.equal(await popup.eval(`document.getElementById('picked').textContent`), '5 of 60 chosen');
-      const file = await newFile(async () => (await popup.click('#export-picked'), popup.ends()), '.md');
+      const file = await newFile(async () => (await popup.go('#export-picked'), popup.ends()), '.md');
       const text = fs.readFileSync(file.path, 'utf8');
       assert.deepEqual(unique(text), ['msg-0003', 'msg-0004', 'msg-0006', 'msg-0007', 'msg-0008']);
       assert.deepEqual(text.match(/^\*Sep .*\*$/gm), ['*Sep 1, 1:07 AM*', '*Sep 1, 1:49 AM*']);
@@ -238,6 +244,7 @@ const groups = {
     const { check } = tools;
     const failing = expectFailure(tools);
     await check('an answer that is still being written', () => failing('messages=12&answers=text&streaming=1', /still writing/));
+    await check('the same, while Muse pauses', () => failing('messages=12&answers=text&paused=1', /still writing/));
     await check('another chat is opened meanwhile', () => failing('messages=130', /Another chat was opened/, async (page) => {
       await sleep(1500);
       await page.eval('(openAnotherChat(), true)');
@@ -248,7 +255,7 @@ const groups = {
     }));
   },
 
-  async 'gaps that Muse itself has'({ check, chat, openPopup, newFile }) {
+  async 'gaps that Muse itself has'({ check, chat, openPopup, newFile, attach, targets }) {
     await check('an empty card and broken pictures are marked and reported', async () => {
       const page = await chat('messages=30&blank=msg-0021&broken=1');
       const popup = await openPopup(page);
@@ -258,6 +265,16 @@ const groups = {
       const text = fs.readFileSync(file.path, 'utf8');
       assert.ok(text.includes('*[Muse showed nothing for this message]*'));
       assert.ok(text.includes('*[Picture that could not be read: A blue and orange test picture]*'));
+      // My own messages have no pictures and no cards.
+      await popup.pick('md', 'user');
+      const mine = await newFile(() => popup.ends(), '.md');
+      assert.equal(mine.text, 'Saved 15 messages as Markdown file.');
+      await popup.pick('pdf');
+      const info = await until(async () => (await targets()).find(({ url, type }) => type === 'page' && url.includes('/print.html')), 'the print page', 40);
+      const print = await attach(info.targetId);
+      await until(() => print.eval(`document.body.dataset.ready === 'true'`), 'the printable chat');
+      assert.match(await print.eval(`document.getElementById('status').textContent`), /^\d pictures? couldn’t be read\. Muse showed nothing for 1 message\. The export marks the places\. In the print window/);
+      await print.close();
     });
     await check('pages without a chat', async () => {
       const page = await chat('messages=0');
@@ -265,6 +282,52 @@ const groups = {
       assert.equal(await popup.status(), 'Open a chat first');
       assert.equal(await popup.eval(`document.getElementById('export').disabled`), true);
       await popup.close();
+    });
+  },
+
+  async 'pictures that need patience'({ check, chat, openPopup, newFile }) {
+    const media = (file) => Object.keys(unzip(file.path)).filter((name) => name.startsWith('word/media/')).length;
+    const exportWith = async (kind) => {
+      const popup = await openPopup(await chat(`messages=30&answers=picture&pictures=${kind}`));
+      await popup.pick('docx');
+      return newFile(() => popup.ends(), '.docx');
+    };
+    const copies = (kind) => [...server.copies].filter(([url]) => url.startsWith(`/${kind}.png`)).map(([, count]) => count);
+    await check('a first try that fails', async () => {
+      const file = await exportWith('flaky');
+      assert.equal(file.text, 'Saved 30 messages as Word file.');
+      assert.equal(media(file), copies('flaky').length);
+      assert.deepEqual([...new Set(copies('flaky'))], [2]);
+    });
+    await check('a server that doesn’t allow copies', async () => {
+      const file = await exportWith('refused');
+      assert.match(file.text, /^Saved 30 messages as Word file\. 14 pictures couldn’t be read\. The export marks the places\.$/);
+      assert.equal(media(file), 0);
+      assert.deepEqual([...new Set(copies('refused'))], [2]);
+    });
+  },
+
+  async 'pictures that take 17 seconds'({ check, chat, openPopup, newFile }) {
+    await check('they are in the file', async () => {
+      const popup = await openPopup(await chat('messages=8&answers=picture&pictures=slow'));
+      await popup.pick('docx');
+      await until(async () => (await popup.status()) === 'Loading pictures…', 'the pictures', 30);
+      const file = await newFile(() => popup.ends(60), '.docx');
+      assert.equal(file.text, 'Saved 8 messages as Word file.');
+      assert.equal(Object.keys(unzip(file.path)).filter((name) => name.startsWith('word/media/')).length, 4);
+    });
+  },
+
+  async 'gaps that a second try fills'({ check, chat, openPopup }) {
+    await check('after gaps, the chat is read again', async () => {
+      const page = await chat('messages=30&broken=1');
+      const popup = await openPopup(page);
+      await popup.pick('md');
+      assert.match(await popup.ends(), /couldn’t be read/);
+      await page.eval('(recover(), true)');
+      await sleep(500);
+      await popup.pick('md');
+      assert.equal(await popup.ends(), 'Saved 30 messages as Markdown file.');
     });
   },
 
@@ -341,6 +404,50 @@ const groups = {
     });
   },
 
+  async 'the popup is closed before a failure'({ check, chat, openPopup }) {
+    await check('a failure is told at the next opening, but only once', async () => {
+      const page = await chat('messages=12&stuck=msg-0003');
+      const popup = await openPopup(page);
+      await popup.pick('md');
+      await sleep(500);
+      await popup.close();
+      await sleep(28000);
+      const again = await openPopup(page);
+      assert.match(await again.ends(), /^1 of 12 messages couldn’t be read, so nothing was saved/);
+      await again.close();
+      const third = await openPopup(page);
+      assert.deepEqual([await third.error(), await third.status()], ['', 'Test chat 测试']);
+    });
+  },
+
+  async 'the popup is closed before the end'({ check, chat, openPopup, newFile }) {
+    await check('a finished export needs one more click', async () => {
+      const page = await chat('messages=30');
+      const popup = await openPopup(page);
+      await popup.pick('md');
+      await sleep(500);
+      await popup.close();
+      await sleep(20000);
+      const again = await openPopup(page);
+      assert.equal(await again.status(), 'The chat is ready to export.');
+      const started = Date.now();
+      await again.pick('md');
+      const file = await newFile(() => again.ends(), '.md');
+      assert.ok(Date.now() - started < 4000, 'the chat is not read again');
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(30));
+    });
+  },
+
+  async 'a loading sign that comes late'({ check, chat, openPopup, newFile }) {
+    await check('5 seconds of silence before each batch', async () => {
+      const popup = await openPopup(await chat('messages=130&gap=5000&delay=2000'));
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(80), '.md');
+      assert.equal(file.text, 'Saved 130 messages as Markdown file.');
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
+    });
+  },
+
   async 'long chats'({ check, chat, openPopup, newFile }) {
     await check('600 messages; the popup is closed and opened again', async () => {
       const page = await chat('messages=600&answers=table&delay=900');
@@ -387,11 +494,21 @@ const groups = {
     });
     await check('the warning is on the print page too', async () => {
       await popup.pick('pdf');
-      const info = await until(async () => (await targets()).find(({ url, type }) => type === 'page' && url.includes('/print.html')), 'the print page');
+      const info = await until(async () => (await targets()).find(({ url, type }) => type === 'page' && url.includes('/print.html')), 'the print page', 40);
       const print = await attach(info.targetId);
       await until(() => print.eval(`document.body.dataset.ready === 'true'`), 'the printable chat');
       assert.match(await print.eval(`document.getElementById('status').textContent`), warning);
       await print.close();
+    });
+    await check('a new try keeps the warning until the older messages arrive', async () => {
+      const again = await openPopup(page); // the print page has closed the first one
+      await again.pick('md');
+      assert.match((await newFile(() => again.ends(), '.md')).text, warning);
+      await page.eval('(recover(), true)');
+      await again.pick('md');
+      const file = await newFile(() => again.ends(), '.md');
+      assert.equal(file.text, 'Saved 130 messages as Markdown file.');
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
     });
     await check('so does a slow batch without a loading sign', async () => {
       const slow = await chat('messages=130&delay=3500&signless=1');
@@ -438,7 +555,7 @@ const only = process.argv[2];
 let failed = 0;
 
 // Each group has its own browser. Several run at the same time, the slowest groups first.
-const SLOW = ['very slow connection, 20', 'older messages that never', 'long chats', 'very slow connection, 10', 'slow connection', 'missing'];
+const SLOW = ['very slow connection, 20', 'older messages that never', 'long chats', 'comes late', '17 seconds', 'very slow connection, 10', 'slow connection', 'popup is closed', 'doubts', 'gaps', 'missing'];
 const rank = (name) => {
   const place = SLOW.findIndex((slow) => name.includes(slow));
   return place < 0 ? SLOW.length : place;

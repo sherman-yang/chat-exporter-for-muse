@@ -1,11 +1,11 @@
 Guarde todo o seu chat do Muse ou leve-o para outra IA. Exporte para PDF, Word ou Markdown.
 
 DOIS MOTIVOS PARA EXPORTAR
-- Guardar: uma cópia no seu computador para ler, pesquisar, imprimir e compartilhar sem o muse.ai
-- Passar adiante: copie tudo, cole em outra IA e continue lá. Dá para ver quem disse o quê. As imagens viram notas curtas
+- Guardar: um backup no seu computador para ler, pesquisar, imprimir e compartilhar sem o muse.ai
+- Transferir: copie tudo, cole em outra IA e continue lá. Dá para ver quem disse o quê. As imagens viram notas curtas
 
 O QUE MUDA
-O muse.ai carrega as mensagens antigas aos poucos e só desenha as que estão perto da área visível. Esta ferramenta percorre tudo, espera as partes lentas e compara o que leu com a lista da página. Se algo não puder ser lido, nenhum arquivo é criado e você fica sabendo.
+O muse.ai carrega as mensagens antigas aos poucos e só desenha as que estão perto da área visível. Esta ferramenta percorre tudo, espera as partes lentas e compara o que leu com a lista da página. Se algo não puder ser lido, nenhum arquivo é criado e você fica sabendo. Se as mais antigas puderem estar faltando, você recebe um aviso.
 
 O QUE VOCÊ RECEBE
 - Word (.docx) com tabelas reais e fórmulas editáveis

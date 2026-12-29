@@ -45,6 +45,8 @@ const LARGE = new Set('∑∏∐∫∬∭∮∯∰⋃⋂⋁⋀⨁⨂⨀⨄⨆');
 // Ends what belongs to a sum or an integral.
 const ENDS = new Set('=<>≤≥≠≈≡∼≃≅→⇒⇔∈+−-±,;');
 const INVISIBLE = /[\u2061-\u2064\u200b]/g;
+// Elements that normally hold only text.
+export const TOKENS = new Set(['mi', 'mn', 'mo', 'mtext', 'ms']);
 const SCRIPTS = new Set(['msub', 'msup', 'msubsup', 'munder', 'mover', 'munderover']);
 // Accents that MathML writes as separate characters, and the ones that Word expects.
 const ACCENTS = { '^': '\u0302', ˆ: '\u0302', '~': '\u0303', '˜': '\u0303', '¯': '\u0304', ˉ: '\u0304', '˙': '\u0307', '¨': '\u0308', '´': '\u0301', ˊ: '\u0301', '`': '\u0300', ˋ: '\u0300', '˘': '\u0306', ˇ: '\u030c', '˚': '\u030a', '⃗': '\u20d7', '→': '\u20d7' };
@@ -126,6 +128,7 @@ function script(node) {
 }
 
 function matrix([, attributes, rows]) {
+  if (rows.length === 0) return ''; // an empty table, which Word would refuse
   const cells = rows.map((row) => kids(row));
   const columns = Math.max(1, ...cells.map((row) => row.length));
   const align = (attributes.columnalign ?? '').split(/\s+/);
@@ -139,6 +142,8 @@ function matrix([, attributes, rows]) {
 
 function convert(node) {
   const [tag, attributes, children] = node;
+  // KaTeX puts whole formulas into these, for example for \overset and \stackrel.
+  if (TOKENS.has(tag) && Array.isArray(children)) return sequence(children);
   switch (tag) {
     case 'annotation':
     case 'annotation-xml':

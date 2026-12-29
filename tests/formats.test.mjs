@@ -138,6 +138,12 @@ test('formulas become Word formulas', () => {
   assert.match(omml.accents, /<m:acc>.*<m:bar>.*ℝ.*ℒ.*𝐰/u);
   assert.match(omml.limit, /<m:limLow>/);
   assert.match(omml.chinese, /总收益/);
+  // KaTeX puts these inside elements that normally hold only text.
+  assert.match(omml.stacked, /<m:limUpp>.*=.*<m:lim>.*def.*<\/m:limUpp>/);
+  assert.match(omml.under, /<m:limLow>.*max.*<m:lim>.*n.*<\/m:limLow>.*<m:limUpp>/);
+  assert.equal(omml.modulo.replace(/<[^>]+>|\s/g, ''), 'amodb≔r');
+  assert.match(omml.emptyCases, /<m:begChr m:val="{"\/>/);
+  assert.doesNotMatch(omml.emptyCases, /<m:m>/, 'Word refuses a table without rows');
   for (const [name, xml] of Object.entries(omml)) {
     const open = [];
     for (const [, close, tag, own] of xml.matchAll(/<(\/?)([\w:]+)[^>]*?(\/?)>/g)) {

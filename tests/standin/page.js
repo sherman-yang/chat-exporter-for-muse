@@ -6,13 +6,16 @@
 //   stuck=msg-0010  this message is never drawn
 //   blank=msg-0021  the content of this card never arrives
 //   broken=1        pictures can't be loaded
+//   pictures=slow   the kind of pictures, see server.mjs
 //   gap=1400        pause before the loading sign appears, in ms
 //   signless=1      there is no loading sign
 //   fails=1         a batch of older messages never arrives, and its loading sign goes away
 //   streaming=1     the last answer is still being written
+//   paused=1        the same, but no new text arrives for the moment
 const options = new URLSearchParams(location.search);
 const number = (name, fallback) => Number(options.get(name) ?? fallback);
 const all = makeMessages(number('messages', 130), options.get('answers') ?? undefined);
+if (options.has('paused')) all.at(-1).html = all.at(-1).html.replace('data-hatch-markdown-streaming="false"', 'data-hatch-markdown-streaming="true"');
 window.truth = all;
 document.getElementById('chat-name').textContent = options.get('name') ?? 'Test chat 测试';
 
@@ -47,7 +50,8 @@ const near = new IntersectionObserver(
 function draw(element, message) {
   if (element.dataset.drawn || options.get('stuck') === message.id) return;
   element.dataset.drawn = 'true';
-  const html = options.has('broken') ? message.html.replaceAll('/photo.png', '/missing.png') : message.html;
+  const kind = options.has('broken') ? 'missing' : options.get('pictures') ?? 'photo';
+  const html = message.html.replaceAll('/photo.png', `/${kind}.png`);
   if (message.kind !== 'card') {
     element.innerHTML = html;
     return;
@@ -103,6 +107,17 @@ scroller.addEventListener('scroll', () => {
     loading = false;
   }, number('gap', 0) + number('delay', 300));
 });
+
+// The connection works again.
+window.recover = () => {
+  options.delete('fails');
+  options.delete('broken');
+  loading = false;
+  for (const element of column.querySelectorAll('[data-drawn]')) {
+    delete element.dataset.drawn;
+    draw(element, all.find(({ id }) => id === element.dataset.messageId));
+  }
+};
 
 // Opening another chat changes the address without a new page.
 window.openAnotherChat = () => {

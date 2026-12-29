@@ -1,11 +1,11 @@
 Behalte deinen ganzen Muse-Chat oder nimm ihn mit in eine andere KI. Exportiere ihn als PDF, Word oder Markdown.
 
 ZWEI GRÜNDE FÜR DEN EXPORT
-- Behalten: eine Kopie auf deinem Computer, die du ohne muse.ai lesen, durchsuchen, drucken und teilen kannst
-- Weitergeben: alles kopieren, in eine andere KI einfügen und dort weitermachen. Man sieht, wer was gesagt hat. Bilder werden zu kurzen Hinweisen
+- Behalten: ein Backup auf deinem Computer, das du ohne muse.ai lesen, durchsuchen, drucken und teilen kannst
+- Übertragen: alles kopieren, in eine andere KI einfügen und dort weitermachen. Man sieht, wer was gesagt hat. Bilder werden zu kurzen Hinweisen
 
 WAS ANDERS IST
-muse.ai lädt Älteres in Etappen und zeichnet nur, was in der Nähe des sichtbaren Bereichs liegt. Dieses Werkzeug scrollt durch alles, wartet auf langsame Teile und vergleicht das Gelesene mit der Liste auf der Seite. Lässt sich eine Nachricht nicht lesen, entsteht keine Datei, und du erfährst es.
+muse.ai lädt Älteres in Etappen und zeichnet nur, was in der Nähe des sichtbaren Bereichs liegt. Dieses Werkzeug scrollt durch alles, wartet auf langsame Teile und vergleicht das Gelesene mit der Liste auf der Seite. Lässt sich eine Nachricht nicht lesen, entsteht keine Datei, und du erfährst es. Könnte der älteste Teil fehlen, bekommst du eine Warnung.
 
 DAS BEKOMMST DU
 - Word (.docx) mit echten Tabellen und Formeln zum Bearbeiten

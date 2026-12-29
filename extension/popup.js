@@ -1,5 +1,5 @@
 import { ask, fetchChat } from './chat.js';
-import { fileName, UNSURE } from './formats/common.js';
+import { fileName, gaps, UNSURE } from './formats/common.js';
 import { toDocx } from './formats/docx.js';
 import { toMarkdown } from './formats/markdown.js';
 import { linksFor } from './links.js';
@@ -64,11 +64,15 @@ async function follow(id) {
   for (;;) {
     const state = await askPage('state');
     if (state.status === 'done') return state;
-    if (state.status === 'failed') throw new Error(state.error);
+    if (state.status === 'failed') {
+      await askPage('seen', { id });
+      throw new Error(state.error);
+    }
     if (stopped || state.status === 'cancelled') return null;
     if (state.status === 'idle') throw new Error('The chat has changed. Please export it again.');
     if (state.waiting) $('status').textContent = 'Paused. Go back to the Muse tab to continue.';
     else if (state.status === 'loading') $('status').textContent = `Loading older messages… ${state.found || ''}`;
+    else if (state.status === 'pictures') $('status').textContent = 'Loading pictures…';
     else $('status').textContent = `Reading ${state.read} of ${plural(state.found, 'message')}…`;
     if (state.status === 'reading' && state.found) {
       $('bar').max = state.found;
@@ -84,40 +88,33 @@ function save(content, type, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-// Things that a complete export still can't show. They are marked in the file too.
-function notes({ unreadable, empty }) {
-  const list = [];
-  if (unreadable) list.push(`${plural(unreadable, 'picture')} couldn’t be read`);
-  if (empty) list.push(`Muse showed nothing for ${plural(empty, 'message')}`);
-  return list.length > 0 ? ` ${list.join('. ')}. The export marks the places.` : '';
+async function saved(message, exported) {
+  await ready(`${message} ${gaps(exported)}`.trim());
+  if (exported.unsure) fail(UNSURE);
 }
 
-async function saved(message, state) {
-  await ready(`${message}${notes(state)}`);
-  if (state.unsure) fail(UNSURE);
-}
-
-async function exportMessages(ids, state) {
+async function exportMessages(ids) {
   if (ids.length === 0) throw new Error('There are no messages to export.');
-  if (!(await askPage('choose', { ids }))?.ok) throw new Error('The chat has changed. Please export it again.');
+  const exported = await askPage('choose', { ids });
+  if (!exported) throw new Error('The chat has changed. Please export it again.');
   const format = chosen('format');
   if (format === 'pdf') {
     await chrome.tabs.create({ url: `print.html#${tab.id}`, index: tab.index + 1, windowId: tab.windowId });
-    return saved(`Print page opened with ${plural(ids.length, 'message')}.`, state);
+    return saved(`Print page opened with ${plural(ids.length, 'message')}.`, exported);
   }
   $('status').textContent = 'Creating the file…';
   const chat = await fetchChat(tab.id, waiting);
   if (format === 'docx') {
     const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     save(await toDocx(chat, LETTER.test(navigator.language) ? 'letter' : 'a4'), type, fileName(chat, 'docx'));
-    return saved(`Saved ${plural(ids.length, 'message')} as Word file.`, state);
+    return saved(`Saved ${plural(ids.length, 'message')} as Word file.`, exported);
   }
   const text = toMarkdown(chat);
   if (format === 'md') {
     save(text, 'text/markdown', fileName(chat, 'md'));
-    return saved(`Saved ${plural(ids.length, 'message')} as Markdown file.`, state);
+    return saved(`Saved ${plural(ids.length, 'message')} as Markdown file.`, exported);
   }
-  const done = () => saved(`Copied ${plural(ids.length, 'message')}.`, state);
+  const done = () => saved(`Copied ${plural(ids.length, 'message')}.`, exported);
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -155,14 +152,12 @@ function countPicked() {
 }
 
 let lastBox = null;
-let readState = null;
 
 async function finish(state) {
   if (!state) return ready('Cancelled. Nothing was saved.');
-  readState = state;
   const { messages } = await askPage('list');
   const choice = chosen('messages');
-  if (choice !== 'pick') return exportMessages(messages.filter(({ role }) => choice === 'all' || role === choice).map(({ id }) => id), state);
+  if (choice !== 'pick') return exportMessages(messages.filter(({ role }) => choice === 'all' || role === choice).map(({ id }) => id));
   $('status').textContent = state.title;
   $('messages').replaceChildren(...messages.map(messageRow));
   lastBox = null;
@@ -190,7 +185,9 @@ $('options').addEventListener('submit', (event) => {
   event.preventDefault();
   attempt(async () => {
     const state = await askPage('state');
-    if (state.status === 'done') return finish(state); // read already, and nothing has changed
+    // Read already, and nothing has changed. After an export with gaps, a new try may bring more.
+    const hasGaps = state.unsure || state.unreadable || state.empty;
+    if (state.status === 'done' && !(hasGaps && state.seen)) return finish(state);
     const { id } = await askPage('start', { id: crypto.randomUUID() });
     return finish(await follow(id));
   });
@@ -201,7 +198,7 @@ $('cancel').addEventListener('click', () => {
 });
 $('picker').addEventListener('submit', (event) => {
   event.preventDefault();
-  attempt(() => exportMessages(boxes().filter(({ checked }) => checked).map(({ value }) => value), readState));
+  attempt(() => exportMessages(boxes().filter(({ checked }) => checked).map(({ value }) => value)));
 });
 $('back').addEventListener('click', () => attempt(() => ready()));
 $('messages').addEventListener('click', (event) => {
@@ -236,10 +233,11 @@ async function open() {
   }
   await attempt(async () => {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['capture.js'] });
-    const { id, status } = await askPage('state');
-    // This window was closed while the chat was being read. Continue where it was.
-    if (status === 'loading' || status === 'reading') return finish(await follow(id));
-    return ready();
+    const { id, status, seen } = await askPage('state');
+    // This window was closed while the chat was being read. Continue where it was, or tell
+    // what has happened since.
+    if (['loading', 'reading', 'pictures'].includes(status) || (status === 'failed' && !seen)) return finish(await follow(id));
+    return ready(status === 'done' && !seen ? 'The chat is ready to export.' : undefined);
   });
 }
 

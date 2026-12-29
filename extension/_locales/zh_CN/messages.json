@@ -3,6 +3,6 @@
     "message": "Chat Exporter for Muse：导出 PDF、Word、Markdown"
   },
   "description": {
-    "message": "保留整个 Muse 对话，或发给别的 AI 继续聊。可导出为 PDF、Word 或 Markdown，保存聊天记录、表格和公式。免费，插件不会上传数据。非官方插件。"
+    "message": "保留整个 Muse 对话，或发给别的 AI 继续聊。对话导出为 PDF、Word 或 Markdown，可用于备份和迁移，保存聊天记录、表格和公式。免费，插件不会上传数据。非官方插件。"
   }
 }

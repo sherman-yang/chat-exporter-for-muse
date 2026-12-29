@@ -1,6 +1,6 @@
 // Builds the printable page. Only text is taken from the chat, never HTML.
 import { EMPTY_NOTE, SPEAKERS, missingPictureNote, pictureNote, subtitle } from './common.js';
-import { styled } from './mathml.js';
+import { TOKENS, styled } from './mathml.js';
 
 const MATHML = 'http://www.w3.org/1998/Math/MathML';
 const MATH_TAGS = new Set('math mrow mi mn mo mtext ms mspace mfrac msqrt mroot msub msup msubsup munder mover munderover mtable mtr mtd mstyle mpadded mphantom menclose merror'.split(' '));
@@ -14,10 +14,11 @@ function make(tag, attributes = {}, ...children) {
 }
 
 function mathElement([tag, attributes, children]) {
-  const element = document.createElementNS(MATHML, MATH_TAGS.has(tag) ? tag : 'mrow');
+  const isGroup = TOKENS.has(tag) && Array.isArray(children);
+  const element = document.createElementNS(MATHML, MATH_TAGS.has(tag) && !isGroup ? tag : 'mrow');
   for (const [name, value] of Object.entries(attributes)) if (MATH_ATTRIBUTES.has(name)) element.setAttribute(name, value);
   // Chrome lays out tables of formulas with CSS only.
-  if (tag === 'mtable' && attributes.columnalign) {
+  if (tag === 'mtable' && attributes.columnalign && Array.isArray(children)) {
     const sides = attributes.columnalign.split(/\s+/);
     element.append(...children.map(mathElement));
     const gap = (attributes.columnspacing ?? '1em').split(/\s+/)[0];
