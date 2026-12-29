@@ -103,7 +103,7 @@ const groups = {
     const popup = await openPopup(page);
     await check('the popup shows the name of the chat', async () => {
       assert.equal(await popup.status(), 'Test chat 测试');
-      assert.equal(await popup.eval(`document.body.innerText.includes('Unofficial, not affiliated with Meta')`), true);
+      assert.doesNotMatch(await popup.eval('document.body.innerText'), /Unofficial/);
     });
     await page.eval(`(document.querySelector('.scroller').scrollTop = -700)`);
     await check('Markdown has every message once, in order', async () => {
@@ -255,6 +255,7 @@ const groups = {
       const page = await chat('messages=12');
       const popup = await openPopup(page, false);
       assert.equal(await popup.status(), 'Before you start');
+      assert.match(await popup.eval('document.body.innerText'), /Unofficial, not affiliated with Meta · Privacy/);
       assert.deepEqual([await popup.shown('consent'), await popup.shown('options'), await popup.shown('feedback')], [true, false, false]);
       await sleep(500);
       await assert.rejects(popup.ask('state'), /Receiving end does not exist/, 'capture.js is not in the page');
