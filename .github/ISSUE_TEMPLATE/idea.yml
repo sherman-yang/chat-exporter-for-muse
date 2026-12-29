@@ -1,0 +1,31 @@
+name: Idea
+description: Something is missing or annoys you. One sentence is enough.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Any language is fine. Please don't post private chats.
+  - type: textarea
+    id: moment
+    attributes:
+      label: When did you last need this?
+      placeholder: Yesterday I wanted to send a chat to a colleague, and then I had to…
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What should have happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: use
+    attributes:
+      label: Where do your chats go after the export?
+      options:
+        - A report or paper
+        - My notes
+        - An archive
+        - Somebody else
+        - Somewhere else

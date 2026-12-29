@@ -6,6 +6,9 @@
 //   stuck=msg-0010  this message is never drawn
 //   blank=msg-0021  the content of this card never arrives
 //   broken=1        pictures can't be loaded
+//   gap=1400        pause before the loading sign appears, in ms
+//   signless=1      there is no loading sign
+//   fails=1         a batch of older messages never arrives, and its loading sign goes away
 //   streaming=1     the last answer is still being written
 const options = new URLSearchParams(location.search);
 const number = (name, fallback) => Number(options.get(name) ?? fallback);
@@ -14,7 +17,7 @@ window.truth = all;
 document.getElementById('chat-name').textContent = options.get('name') ?? 'Test chat 测试';
 
 const main = document.querySelector('main');
-main.innerHTML = '<div class="scroller" role="region" aria-label="Chat"><div class="feed"><div class="column" role="log"></div></div></div>';
+main.innerHTML = '<div class="scroller" role="region" aria-label="Chat"><div class="feed"><div class="column" role="log"></div><div class="older"></div></div></div>';
 const scroller = main.querySelector('.scroller');
 const column = main.querySelector('.column');
 // The same class names as on muse.ai: the feed is reversed too, but doesn't scroll.
@@ -87,12 +90,18 @@ scroller.addEventListener('scroll', () => {
   const fromTop = scroller.scrollHeight - scroller.clientHeight + scroller.scrollTop;
   if (loading || firstLoaded === 0 || fromTop > 600) return;
   loading = true;
+  const older = main.querySelector('.older');
   setTimeout(() => {
+    if (!options.has('signless')) older.innerHTML = '<svg role="status" aria-label="Loading" data-visualcompletion="loading-state"></svg>';
+  }, number('gap', 0));
+  setTimeout(() => {
+    older.replaceChildren();
+    if (options.has('fails')) return;
     const start = Math.max(0, firstLoaded - number('batch', 80));
     column.prepend(...all.slice(start, firstLoaded).flatMap(elementsOf));
     firstLoaded = start;
     loading = false;
-  }, number('delay', 300));
+  }, number('gap', 0) + number('delay', 300));
 });
 
 // Opening another chat changes the address without a new page.

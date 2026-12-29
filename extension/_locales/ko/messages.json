@@ -1,5 +1,8 @@
 {
+  "name": {
+    "message": "Chat Exporter for Muse: PDF, Word, Markdown 내보내기"
+  },
   "description": {
-    "message": "열려 있는 Muse 대화를 PDF, Word, Markdown으로 저장합니다. 표, 수식, 그림까지 그대로. 빠짐없이, 무료로, 내 컴퓨터에서만. 비공식입니다."
+    "message": "Muse 대화를 PDF, Word, Markdown으로 내보내기. 채팅 전체를 표, 수식, 그림과 함께 저장합니다. 무료이며 데이터는 내 컴퓨터에만 남습니다. 비공식입니다."
   }
 }

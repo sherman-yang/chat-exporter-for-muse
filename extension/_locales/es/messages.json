@@ -1,5 +1,8 @@
 {
+  "name": {
+    "message": "Chat Exporter for Muse: PDF, Word, Markdown"
+  },
   "description": {
-    "message": "Guarda el chat de Muse abierto en PDF, Word o Markdown, con tablas, fórmulas e imágenes. Completo, gratis y privado. No oficial."
+    "message": "Exportar un chat de Muse a PDF, Word o Markdown. Guardar toda la conversación con tablas, fórmulas e imágenes. No oficial."
   }
 }

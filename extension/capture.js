@@ -32,12 +32,18 @@
   const MESSAGE = '[data-message-id]';
   const UNDRAWN = '[data-message-search-surrogate], [data-message-accessibility-surrogate]';
   const REPLY = '.hatch-chat-reply-context-bubble';
+  // Muse shows such a sign above the oldest message while it loads older ones. A sign with a
+  // name of its own belongs to something else, such as the refresh of the whole chat.
+  const LOADING = '[data-visualcompletion="loading-state"]';
+  const LOADING_OLDER = `${LOADING}:not([data-hatch-loading-state])`;
 
   const STEP = 0.9; // of the visible height, so that no message is skipped
   const TICK_MS = 16;
   const DRAW_MS = 4000; // how long a message in view may take to appear
   const RETRY_MS = 8000; // the same in the second try
-  const OLDER_MS = 4000; // no older messages for this long means that the start is reached
+  const QUIET_MS = 4000; // no older messages and no loading sign for this long: the start is reached
+  const STUCK_MS = 40000; // a loading sign without new messages for this long: Muse is stuck
+  const SIGNLESS_MS = 3000; // so slow a batch should have shown a loading sign
   const MAX_PICTURE = 2000; // pixels on the longer side
   const PART_SIZE = 8_000_000; // characters in one answer to the popup
   const ICON = 32; // pictures up to this size are decoration, such as website icons
@@ -435,6 +441,7 @@
   // ---- reading the whole chat ----------------------------------------------------
 
   let job = { status: 'idle' };
+  const isRunning = () => ['loading', 'reading'].includes(job.status);
 
   async function readChat(current) {
     const page = location.pathname;
@@ -444,9 +451,12 @@
     const reader = new Reader();
     const captured = new Map();
 
+    // Returns true if it had to wait for the user to come back to the tab.
     const pause = async (ms) => {
+      let away = false;
       await sleep(ms);
       while (document.hidden && current.status !== 'cancelled') {
+        away = true;
         current.waiting = true; // a page in the background isn't drawn
         await sleep(250);
       }
@@ -454,6 +464,7 @@
       if (current.status === 'cancelled') throw new Problem('');
       if (location.pathname !== page) throw new Problem('Another chat was opened while this one was being read. Nothing was saved.');
       if (!scroller.isConnected) throw new Problem('muse.ai reloaded the chat while it was being read. Nothing was saved. Please try again.');
+      return away;
     };
     const highest = () => scroller.clientHeight - scroller.scrollHeight;
     const capture = (message) => {
@@ -476,29 +487,49 @@
     try {
       scroller.style.scrollBehavior = 'auto';
 
-      // 1. Older messages load only at the top. Muse doesn't say when the first one is
-      // reached, so wait clearly longer than the slowest batch has taken so far.
+      // 1. Older messages load only at the top. Asking for them again is harmless, so ask until
+      // Muse neither sends messages nor shows that it is loading. The quiet time has to be
+      // clearly longer than the longest silence between two batches.
       current.status = 'loading';
-      let slowest = 0;
-      let changed = Date.now();
-      let known = '';
-      while (Date.now() - changed < Math.max(OLDER_MS, slowest * 3)) {
+      let count = 0;
+      let height = 0;
+      let arrived = Date.now(); // when the last messages came
+      let active = Date.now(); // when there was the last change or loading sign
+      let silence = 0;
+      let signs = 0; // loading signs since the last messages came
+      let countAtSign = -1;
+      let unsure = false;
+      while (Date.now() - active < Math.max(QUIET_MS, silence * 3)) {
         // A small move down and up again, because Muse reacts to scrolling.
         scroller.scrollTop = highest() + Math.min(200, -highest());
-        await pause(TICK_MS);
+        const left = await pause(TICK_MS);
         scroller.scrollTop = highest();
-        await pause(150);
-        const count = scroller.querySelectorAll(MESSAGE).length;
-        const now = `${count} ${scroller.scrollHeight}`;
-        if (now !== known) {
-          if (known) slowest = Math.max(slowest, Date.now() - changed);
-          known = now;
-          changed = Date.now();
+        if ((await pause(60)) || left) arrived = active = Date.now();
+
+        const outside = (selector) => [...scroller.querySelectorAll(selector)].some((sign) => !sign.closest(MESSAGE));
+        const isLoading = outside(LOADING);
+        if (isLoading) signs += 1;
+        const before = count;
+        count = scroller.querySelectorAll(MESSAGE).length;
+        if (outside(LOADING_OLDER) && count === before) countAtSign = count;
+        if (isLoading || count !== before || scroller.scrollHeight !== height) {
+          if (before > 0) silence = Math.max(silence, Date.now() - active);
+          active = Date.now();
+        }
+        if (count !== before) {
+          // Without the sign, a slower batch could be missed.
+          if (before > 0 && signs === 0 && Date.now() - arrived > SIGNLESS_MS) unsure = true;
+          signs = 0;
+          arrived = Date.now();
           current.found = count;
         }
-        if (highest() === 0 && Date.now() - changed > 1000) break; // the whole chat fits into the window
+        height = scroller.scrollHeight;
         if (!navigator.onLine) throw new Problem('You are offline, so older messages can’t load. Nothing was saved.');
+        if (isLoading && Date.now() - arrived > STUCK_MS) throw new Problem('muse.ai keeps loading older messages, but none arrive. Nothing was saved. Please try again later.');
+        if (highest() === 0 && Date.now() - active > 1000) break; // the whole chat fits into the window
       }
+      // The sign came and went, but brought nothing: the start, or a failed request.
+      if (countAtSign === count) unsure = true;
 
       // 2. From the first message down to the last one. Muse draws only what is near the view.
       current.status = 'reading';
@@ -551,6 +582,7 @@
       if (new Set(found.map(({ id }) => id)).size !== found.length) throw new Problem('muse.ai lists a message twice, so the export may be wrong. Nothing was saved.');
       return {
         title: chatName(),
+        unsure,
         items,
         pictures: reader.pictures,
         unreadable: picturesIn(items).filter((image) => !reader.pictures[image]?.data).length,
@@ -574,9 +606,14 @@
     return numbers;
   }
 
-  function start() {
-    if (['loading', 'reading'].includes(job.status)) return;
-    const current = { status: 'loading', found: 0, read: 0 };
+  // Every export has an ID, and an ID is started only once. If an answer gets lost and the
+  // popup asks again, it gets the running or finished export instead of a second one.
+  const started = new Set();
+
+  function start(id) {
+    if (started.has(id) || isRunning()) return { id: job.id };
+    started.add(id);
+    const current = { id, status: 'loading', found: 0, read: 0 };
     job = current;
     readChat(current).then(
       (result) => Object.assign(current, { status: 'done', result }),
@@ -589,6 +626,7 @@
         }
       },
     );
+    return { id };
   }
 
   // A result is used again only if the chat is exactly as it was.
@@ -605,13 +643,14 @@
 
   function state() {
     if (job.status === 'done' && !isCurrent(job.result)) job = { status: 'idle' };
-    const { status, found, read, waiting, error, result } = job;
+    const { id, status, found, read, waiting, error, result } = job;
     return {
-      status, found, read, waiting, error,
+      id, status, found, read, waiting, error,
       title: result?.title ?? chatName(),
       hasChat: document.querySelector(MESSAGE) !== null,
       unreadable: result?.unreadable,
       empty: result?.empty,
+      unsure: result?.unsure,
     };
   }
 
@@ -641,7 +680,7 @@
   // Splits the chosen messages and their pictures, because Chrome limits the size of one answer.
   function choose(ids) {
     const chosen = new Set(ids);
-    const { items, pictures, title } = job.result;
+    const { items, pictures, title, unsure } = job.result;
     const pieces = [];
     let time = null;
     for (const item of items) {
@@ -665,7 +704,7 @@
       parts.at(-1).push(piece);
       size += length;
     }
-    job.export = { title, total: items.filter(({ id }) => id).length, count: chosen.size, parts };
+    job.export = { title, unsure, total: items.filter(({ id }) => id).length, count: chosen.size, parts };
     return { ok: true };
   }
 
@@ -675,14 +714,14 @@
     return { ...rest, pieces: parts[index], more: index + 1 < parts.length };
   }
 
-  function cancel() {
-    if (['loading', 'reading'].includes(job.status)) job.status = 'cancelled';
+  function cancel(id) {
+    if (isRunning() && job.id === id) job.status = 'cancelled';
   }
 
   const answers = {
     state,
-    start,
-    cancel,
+    start: ({ id }) => start(id),
+    cancel: ({ id }) => cancel(id),
     list: () => (job.result ? list() : null),
     choose: ({ ids }) => (job.result ? choose(ids) : null),
     part: ({ index }) => part(index),

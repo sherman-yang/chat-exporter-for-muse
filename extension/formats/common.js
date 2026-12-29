@@ -18,3 +18,5 @@ export function fileName({ title, date }, extension) {
 export const pictureNote = (alt) => (alt ? `Picture: ${alt}` : 'Picture');
 export const missingPictureNote = (alt) => (alt ? `Picture that could not be read: ${alt}` : 'Picture that could not be read');
 export const EMPTY_NOTE = 'Muse showed nothing for this message';
+
+export const UNSURE = 'muse.ai may not have loaded the oldest messages. Please check that the export starts with the first message of the chat.';

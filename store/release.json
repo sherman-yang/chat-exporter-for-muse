@@ -1,0 +1,55 @@
+{
+  "store_id": null,
+  "published": null,
+  "search": {
+    "en": [
+      "muse chat exporter",
+      "export muse chat",
+      "save muse chat",
+      "muse to pdf",
+      "muse chat to word",
+      "muse to markdown"
+    ],
+    "zh_CN": [
+      "muse 导出",
+      "muse 对话导出",
+      "muse 聊天记录",
+      "muse 保存 PDF"
+    ],
+    "zh_TW": [
+      "muse 匯出",
+      "muse 對話 匯出",
+      "muse 聊天記錄"
+    ],
+    "ja": [
+      "muse エクスポート",
+      "muse チャット 保存",
+      "muse PDF"
+    ],
+    "ko": [
+      "muse 내보내기",
+      "muse 대화 저장",
+      "muse PDF"
+    ],
+    "es": [
+      "exportar chat muse",
+      "guardar chat muse",
+      "muse pdf"
+    ],
+    "pt_BR": [
+      "exportar chat muse",
+      "salvar chat muse",
+      "muse pdf"
+    ],
+    "de": [
+      "muse chat exportieren",
+      "muse chat speichern",
+      "muse pdf"
+    ],
+    "fr": [
+      "exporter discussion muse",
+      "enregistrer chat muse",
+      "muse pdf"
+    ]
+  }
+}

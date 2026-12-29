@@ -1,26 +1,30 @@
-Enregistrez la discussion Muse ouverte en PDF, en vrai document Word ou en Markdown. Chaque message est compté : vous obtenez toute la conversation ou un avertissement clair, jamais un fichier avec des trous cachés.
+Exporter une discussion Muse en PDF, Word ou Markdown. Les tableaux restent des tableaux, et les formules restent modifiables dans Word.
 
 CE QUI CHANGE
-muse.ai charge les anciens messages par lots et n’affiche que la partie visible. Cet outil fait défiler l’ensemble une fois, lit chaque message et compare le résultat à la liste complète. S’il en manque un, rien n’est enregistré et vous en êtes informé.
+muse.ai charge les anciens messages par lots et n’affiche que ceux proches de la partie visible. Cet outil fait tout défiler, attend les parties lentes et compare ce qu’il a lu à la liste de la page. Si un élément ne peut pas être lu, aucun fichier n’est créé et vous en êtes informé.
 
 CE QUE VOUS OBTENEZ
-- PDF par la fenêtre d’impression, avec numéros de page
 - Word (.docx) avec de vrais tableaux et des formules modifiables
-- Markdown en fichier ou dans le presse-papiers
-- Tous les messages, seulement les réponses, ou ceux que vous cochez
-- Tableaux, listes, titres, code, liens, images et heures
+- PDF par la fenêtre d’impression, avec numéros de page
+- Markdown en fichier ou dans le presse-papiers, formules en LaTeX
+- Tout, seulement les réponses, ou ce que vous cochez
+- Listes, titres, code, liens, images et heures
 - Chinois, japonais, coréen, arabe et autres écritures, aussi en PDF
-- Mode clair et mode sombre
 
 POUR COMMENCER
-1. Ouvrez une conversation sur muse.ai dans un onglet normal.
-2. Cliquez sur l’icône, puis choisissez le format et les messages.
-3. Gardez cet onglet au premier plan pendant le défilement. Les longues conversations prennent un peu de temps.
+1. Ouvrez une conversation sur muse.ai dans un onglet normal. Le panneau latéral n’est pas pris en charge.
+2. Cliquez sur l’icône, puis choisissez le format et le contenu.
+3. Gardez cet onglet au premier plan pendant le défilement. Les longs échanges prennent un peu de temps.
 
 CONFIDENTIALITÉ
-L’outil n’agit qu’après votre clic et dans ce seul onglet. Les fichiers sont créés sur votre ordinateur. Pas de serveur, pas de compte, pas de suivi, pas de publicité.
+L’outil demande d’abord votre accord et n’agit que dans l’onglet où vous cliquez. Les fichiers sont créés sur votre ordinateur. Pas de serveur, pas de compte, pas de suivi, pas de publicité.
 
-GRATUIT ET OPEN SOURCE, INTERFACE EN ANGLAIS
-Aucune limite payante. Code source, aide et idées : https://github.com/sherman-yang/chat-exporter-for-muse
+VOUS L’AIMEZ ? UNE IDÉE ?
+Que deviennent vos échanges ensuite : un rapport, des notes, une archive ?
+- Donnez une note et un avis honnête ici, dans la boutique
+- Questions, problèmes ou idées : écrivez-les dans la partie « Assistance » de cette page
+- Parlez-en à un ami avec le bouton « Partager »
+- Ajoutez une étoile sur GitHub : https://github.com/sherman-yang/chat-exporter-for-muse
+Je lis tout. Merci !
 
-Non officiel : sans lien avec Meta, ni approuvé ni sponsorisé par Meta. Muse est une marque de Meta.
+Gratuit et open source, interface en anglais. Non officiel : sans lien avec Meta, ni approuvé ni sponsorisé par Meta. Muse est une marque de Meta.

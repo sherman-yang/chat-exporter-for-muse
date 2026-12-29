@@ -4,7 +4,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A Chrome extension that saves the open [muse.ai](https://muse.ai) chat as **PDF, Word or Markdown**, complete and in good shape.
+Export your [muse.ai](https://muse.ai) chat to **PDF, Word or Markdown** with one Chrome extension. Tables stay tables, and in Word you can go on editing the formulas.
 
 > Unofficial. This project is not affiliated with, endorsed by or sponsored by Meta.
 
@@ -13,7 +13,7 @@ A Chrome extension that saves the open [muse.ai](https://muse.ai) chat as **PDF,
 ## Features
 
 - **Four ways out:** PDF, a real Word file (`.docx`), a Markdown file, or Markdown on the clipboard.
-- **Complete or not at all:** the extension counts the messages of the chat and the ones it has read. If one is missing, it says so and saves nothing.
+- **Checks for gaps:** the extension compares the messages on the page with the ones it has read. If one can't be read, it says so and saves nothing. It also waits for slow connections.
 - **Your choice of messages:** the whole chat, only Muse's answers, or single messages.
 - **Keeps the formatting:** tables, lists, headings, bold, links, dividers, code blocks, formulas, pictures and Muse's time labels.
 - **All languages:** Chinese, Japanese, Korean, Arabic and others, also in the PDF.
@@ -44,6 +44,7 @@ A Chrome extension that saves the open [muse.ai](https://muse.ai) chat as **PDF,
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `extension` folder.
 4. Pin the extension to the toolbar.
+5. Click the icon on muse.ai and agree to what the extension reads.
 
 To update, get the latest code and click the refresh button of the extension in `chrome://extensions`.
 
@@ -53,6 +54,8 @@ To update, get the latest code and click the refresh button of the extension in 
 2. Click the extension icon and choose a format and the messages.
 3. Click the button at the bottom. The chat scrolls by itself while it is read, then returns to its old position.
 4. For PDF, a page with the chat and Chrome's print window open. Choose **Save as PDF** as the destination.
+
+Did it work? [A star](https://github.com/sherman-yang/chat-exporter-for-muse) helps others with the same need to find it.
 
 ### Good to know
 
@@ -65,18 +68,20 @@ To update, get the latest code and click the refresh button of the extension in 
 ## How it works
 
 1. After your click, Chrome gives the extension access to this one tab (`activeTab`). Before that it can't see any page.
-2. It scrolls to the top until muse.ai loads no more older messages.
+2. It scrolls to the top. While muse.ai shows its loading sign, it waits. The start is reached when there is no sign and no new message for at least 4 seconds.
 3. It scrolls down once and reads each message when muse.ai draws it, because muse.ai draws only the messages near the visible part.
 4. It tries again for messages that weren't drawn in time, then compares the IDs of all messages in the chat with the ones it has read.
-5. It creates the file on your computer. The Word file and its ZIP container are written by the extension's own code, without other libraries.
+5. Every export has an ID. If an answer between the popup and the page gets lost, the popup asks again for up to 10 seconds, and the page never reads the chat twice for the same ID.
+6. It creates the file on your computer. The Word file and its ZIP container are written by the extension's own code, without other libraries.
 
 ## Privacy and security
 
 See also the [privacy policy](PRIVACY.md).
 
+- It asks for your agreement before it reads anything.
 - The extension reads a chat only when you export it, and sends nothing anywhere.
 - It never sends, edits or deletes anything in Muse.
-- It saves only your last choice of format and messages.
+- It saves only your agreement and your last choice of format and messages.
 
 | Permission | Used for |
 | --- | --- |
@@ -86,7 +91,7 @@ See also the [privacy policy](PRIVACY.md).
 ## Limitations
 
 - The extension relies on details of the muse.ai page that are not documented and can change at any time. If it no longer recognizes the page, it stops with a message instead of saving a wrong file.
-- muse.ai doesn't tell when the first message is reached. The extension waits at least 4 seconds for older messages, and longer on a slow connection. If you doubt the result, compare the first message in the file with the first one in the chat.
+- muse.ai doesn't tell when the first message is reached. The extension relies on the loading sign of the page. If a sign brings no messages, or a slow batch comes without a sign, it warns you that the oldest messages may be missing. If muse.ai loads for 40 seconds and nothing arrives, it stops and saves nothing.
 - If muse.ai can't show a picture or a card, the export marks its place, and the popup tells you.
 - Buttons, reactions, videos and sound are not exported. Videos and sound are marked with a note.
 - Cards, such as links and spaces, are exported as boxes with their text.
@@ -101,6 +106,7 @@ The extension is plain JavaScript without a build step.
 | --- | --- |
 | `extension/capture.js` | Scrolls through the chat and reads it. Runs in the muse.ai tab |
 | `extension/formats/` | Turns the messages into Markdown, Word and the print page |
+| `extension/chat.js`, `extension/links.js` | Questions to the muse.ai tab, and where the links lead |
 | `extension/popup.*`, `extension/print.*` | The popup and the print page |
 | `tests/` | Tests, and a stand-in for muse.ai with made-up chats |
 | `assets/` | Source of the icon and the screenshot |
@@ -132,9 +138,49 @@ ZIP file for the Chrome Web Store, saved in `dist/`:
 store/package.sh
 ```
 
+### Make it your own
+
+Only `capture.js` knows muse.ai: its selectors and waiting times are at the top of the file. It turns a chat into plain data, which is described there too. The converters in `formats/` know nothing about the website, so you can use them for another chat page.
+
+## Questions
+
+### How do I export a Muse chat to PDF?
+
+Open the chat on muse.ai, click the icon of Chat Exporter for Muse, choose PDF and click "Open print window". In Chrome's print window, choose "Save as PDF". Older messages are loaded first, so you don't have to scroll.
+
+### Can I save a Muse chat as a Word document?
+
+Yes. Chat Exporter for Muse creates a `.docx` file with real tables, lists, pictures and page numbers. Formulas become Word formulas that you can edit.
+
+### Why does printing the page miss parts of a long chat?
+
+muse.ai draws only the messages near the visible area and loads older ones when you scroll up. The print window sees only what is drawn. That is why this extension scrolls through the chat and reads each message when it appears.
+
+### Can I export only some messages?
+
+Yes. Choose "Only Muse's answers", or "Choose messages" and tick the ones you want. Hold Shift to tick a whole range.
+
+### Are my chats sent anywhere?
+
+No. The extension has no server and makes the files on your computer. It asks for your agreement first and works only in the tab where you click its icon.
+
+### Does it work in the Muse side panel, or for all chats at once?
+
+Not today. It exports one chat at a time from a normal muse.ai tab. If you need more, [tell me](https://github.com/sherman-yang/chat-exporter-for-muse/issues/new/choose) what you would use it for.
+
+## Support this project
+
+Where do your chats go after the export: into a report, your notes or an archive? [Tell me](https://github.com/sherman-yang/chat-exporter-for-muse/issues/new/choose), because the answers decide what comes next.
+
+- [Star the repository](https://github.com/sherman-yang/chat-exporter-for-muse), so that others find it
+- Share it with someone who works with Muse
+- [Help with code, translations or ideas](CONTRIBUTING.md)
+
+What has changed is in the [changelog](CHANGELOG.md).
+
 ## Contributing
 
-Issues and pull requests are welcome. Please run the tests before you open a pull request, and never include private chats in an issue.
+Issues and pull requests are welcome, see [how to help](CONTRIBUTING.md). Never include private chats in an issue.
 
 ## License
 

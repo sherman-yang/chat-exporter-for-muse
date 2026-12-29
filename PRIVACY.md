@@ -2,7 +2,7 @@
 
 **English** | [简体中文](PRIVACY.zh-CN.md)
 
-Chat Exporter for Muse ("the extension") · Effective December 27, 2026
+Chat Exporter for Muse ("the extension") · Effective December 28, 2026
 
 The extension saves your own muse.ai chats as files on your computer. The developer never receives any of your data.
 
@@ -13,19 +13,21 @@ The extension saves your own muse.ai chats as files on your computer. The develo
 | The messages, pictures and time labels of the chat that is open | To create the file that you ask for |
 | The name of that chat | For the title and the file name |
 | The address of the tab in front | To see whether it is a muse.ai page |
-| Your last choice of format and messages | To suggest the same choice next time |
+| Your agreement, and your last choice of format and messages | To ask only once, and to suggest the same choice next time |
 
-The extension reads a chat only after you click its icon and start an export. When you open the popup, it reads only the address of the tab and the name of the chat. It can't see any other tab or website, and it doesn't read your passwords or cookies.
+Before the extension reads anything, it lists this data and asks you to agree. It reads a chat only after you click its icon and start an export. When you open the popup, it reads only the address of the tab and the name of the chat. It can't see any other tab or website, and it doesn't read your passwords or cookies.
 
 ## Where the data is kept
 
 - The chat is kept in the memory of the muse.ai tab until you reload or close the tab, and in the print page until you close it. The extension doesn't save it anywhere else.
 - The file is saved where Chrome saves your downloads, or where you choose in the print window. With "Copy", the text is on your clipboard.
-- Your last choice is saved in your Chrome profile and is deleted when you remove the extension.
+- Your agreement and your last choice are saved in your Chrome profile and are deleted when you remove the extension.
 
 ## Who the data is shared with
 
 Nobody. The extension has no server, no analytics and no advertising, and it does not send, sell or transfer data. While it scrolls, muse.ai loads older messages as it does when you scroll yourself. What muse.ai does with your data is covered by Meta's own privacy policy.
+
+The links in the popup open the Chrome Web Store or GitHub, only when you click them. They pass on nothing about you or your chats.
 
 ## Limited Use
 

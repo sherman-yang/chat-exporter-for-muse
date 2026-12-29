@@ -33,8 +33,9 @@ function unzip(file) {
 // Everything a check needs to act like a user.
 function user(browser, downloads) {
   const chat = (query = '') => browser.open(`https://muse.ai/thread/test?${query}`);
-  const openPopup = async (page) => {
-    const popup = await browser.clickIcon(page);
+  const { clickIcon } = browser;
+  const openPopup = async (page, agree = true) => {
+    const popup = await clickIcon(page);
     popup.status = () => popup.eval(`document.getElementById('status').textContent`);
     popup.error = () => popup.eval(`document.getElementById('error').hidden ? '' : document.getElementById('error').textContent`);
     popup.click = (selector) => popup.eval(`(document.querySelector(${JSON.stringify(selector)}).click(), true)`);
@@ -48,7 +49,14 @@ function user(browser, downloads) {
       await until(async () => (await popup.error()) || /^(Saved|Copied|Print page|Cancelled)/.test(await popup.status()), 'the end of the export', seconds);
       return (await popup.error()) || popup.status();
     };
-    await until(async () => (await popup.status()) !== 'Loading…', 'the popup to be ready');
+    const ready = () => until(async () => (await popup.status()) !== 'Loading…', 'the popup to be ready');
+    await ready();
+    if (agree && (await popup.shown('consent'))) {
+      await popup.click('#agree');
+      await ready();
+    }
+    // Asks the page directly, as the popup does.
+    popup.ask = (type, details = {}) => popup.eval(`chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => chrome.tabs.sendMessage(tab.id, ${JSON.stringify({ type, ...details })}))`);
     return popup;
   };
   const files = () => fs.readdirSync(downloads).filter((name) => !name.endsWith('.crdownload'));
@@ -68,18 +76,20 @@ function user(browser, downloads) {
 }
 
 // Exports, expects an error and makes sure that there is no file.
-const expectFailure = ({ chat, openPopup, files }) => async (query, expectedError, during) => {
+const expectFailure = ({ chat, openPopup, files }) => async (query, expectedError, during, seconds) => {
   const page = await chat(query);
   const popup = await openPopup(page);
   const before = files().length;
   await popup.pick('md');
   await during?.(page, popup);
-  const text = await popup.ends();
+  const text = await popup.ends(seconds);
   assert.match(text, expectedError);
-  // The reason stays available, in case the first answer got lost.
+  // Asking for the same export again doesn't start a new one or lose the reason.
   if (!text.startsWith('Cancelled')) {
-    const state = await popup.eval(`import('./chat.js').then(async ({ ask }) => ask((await chrome.tabs.query({ active: true, currentWindow: true }))[0].id, 'state'))`);
-    assert.deepEqual([state.status, state.error], ['failed', text]);
+    const { id } = await popup.ask('state');
+    await popup.ask('start', { id });
+    const state = await popup.ask('state');
+    assert.deepEqual([state.id, state.status, state.error], [id, 'failed', text]);
   }
   await sleep(300);
   assert.equal(files().length, before, 'a file was saved');
@@ -240,6 +250,68 @@ const groups = {
     });
   },
 
+  async 'before the user agrees'({ check, chat, openPopup }) {
+    await check('nothing is read, and the choice is remembered', async () => {
+      const page = await chat('messages=12');
+      const popup = await openPopup(page, false);
+      assert.equal(await popup.status(), 'Before you start');
+      assert.deepEqual([await popup.shown('consent'), await popup.shown('options'), await popup.shown('feedback')], [true, false, false]);
+      await sleep(500);
+      await assert.rejects(popup.ask('state'), /Receiving end does not exist/, 'capture.js is not in the page');
+      await popup.close();
+      const second = await openPopup(page, false);
+      assert.equal(await second.shown('consent'), true, 'closing the window is no agreement');
+      await second.click('#agree');
+      await until(() => second.shown('options'), 'the options');
+      assert.deepEqual([await second.shown('consent'), await second.shown('feedback')], [false, true]);
+      const links = await second.eval(`[...document.querySelectorAll('#feedback a')].map((link) => [link.textContent.trim(), link.href, link.offsetTop])`);
+      assert.deepEqual(links.map(([text]) => text), ['Tell me', 'Rate', 'Star on GitHub']);
+      assert.ok(links.every(([, href, top]) => href.startsWith('https://') && top === links[0][2]), 'three links in one row');
+      await second.close();
+      const third = await openPopup(page, false);
+      assert.equal(await third.shown('consent'), false);
+    });
+  },
+
+  async 'lost answers'({ check, chat, openPopup, newFile }) {
+    await check('every question is asked again, but the chat is read only once', async () => {
+      const page = await chat('messages=30');
+      const popup = await openPopup(page);
+      // Each question gets lost on the way there, then its answer on the way back. "start"
+      // arrives a second time only when the export is finished.
+      await popup.eval(`(() => {
+        const send = chrome.tabs.sendMessage.bind(chrome.tabs);
+        const seen = {};
+        window.starts = [];
+        chrome.tabs.sendMessage = async (tab, message, options) => {
+          const time = (seen[message.type] = (seen[message.type] ?? 0) + 1);
+          if (message.type === 'start') starts.push(message.id);
+          if (time === 1) return undefined;
+          if (message.type === 'start' && time === 3) while ((await send(tab, { type: 'state' }, options)).status !== 'done') await new Promise((resolve) => setTimeout(resolve, 100));
+          const answer = await send(tab, message, options);
+          if (message.type === 'start' && time === 3) window.after = (await send(tab, { type: 'state' }, options)).status;
+          return time === 2 ? undefined : answer;
+        };
+      })()`);
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(), '.md');
+      assert.equal(file.text, 'Saved 30 messages as Markdown file.');
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(30));
+      const starts = await popup.eval('starts');
+      assert.deepEqual([starts.length, new Set(starts).size], [3, 1]);
+      assert.equal(await popup.eval('after'), 'done', 'the third start does not read again');
+      await popup.ask('cancel', { id: 'another export' });
+      assert.equal((await popup.ask('state')).status, 'done');
+    });
+    await check('without any answer, a clear message', async () => {
+      const popup = await openPopup(await chat('messages=12'));
+      await popup.eval(`(chrome.tabs.sendMessage = async () => undefined, true)`);
+      await popup.pick('md');
+      await until(async () => (await popup.status()) === 'Waiting for the Muse page…', 'the hint');
+      assert.equal(await popup.ends(), 'The Muse page didn’t answer. Nothing was saved. Please try again.');
+    });
+  },
+
   async 'another website'({ check, open, openPopup }) {
     await check('the popup asks for muse.ai and does nothing', async () => {
       const page = await open('https://example.com/');
@@ -265,6 +337,70 @@ const groups = {
     });
   },
 
+  ...Object.fromEntries(
+    [5, 10, 20].map((seconds) => [
+      `very slow connection, ${seconds} seconds`,
+      async ({ check, chat, openPopup, newFile }) =>
+        check('every message, also when the first batch is that slow', async () => {
+          const page = await chat(`messages=130&gap=1500&delay=${seconds * 1000}`);
+          const popup = await openPopup(page);
+          await popup.pick('md');
+          const file = await newFile(() => popup.ends(80), '.md');
+          assert.equal(file.text, 'Saved 130 messages as Markdown file.');
+          assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
+        }),
+    ]),
+  ),
+
+  async 'older messages that never arrive'(tools) {
+    await tools.check('nothing is saved', () => expectFailure(tools)('messages=130&delay=600000', /keeps loading older messages, but none arrive/, undefined, 60));
+  },
+
+  async 'doubts about the oldest messages'({ check, chat, openPopup, newFile, attach, targets }) {
+    const warning = /^muse\.ai may not have loaded the oldest messages/;
+    const page = await chat('messages=130&fails=1');
+    const popup = await openPopup(page);
+    await check('a failed batch leads to a warning', async () => {
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(), '.md');
+      assert.match(file.text, warning);
+      assert.equal(await popup.status(), 'Saved 38 messages as Markdown file.');
+    });
+    await check('the warning is on the print page too', async () => {
+      await popup.pick('pdf');
+      const info = await until(async () => (await targets()).find(({ url, type }) => type === 'page' && url.includes('/print.html')), 'the print page');
+      const print = await attach(info.targetId);
+      await until(() => print.eval(`document.body.dataset.ready === 'true'`), 'the printable chat');
+      assert.match(await print.eval(`document.getElementById('status').textContent`), warning);
+      await print.close();
+    });
+    await check('so does a slow batch without a loading sign', async () => {
+      const slow = await chat('messages=130&delay=3500&signless=1');
+      const other = await openPopup(slow);
+      await other.pick('md');
+      assert.match(await other.ends(60), warning);
+      assert.equal(await other.status(), 'Saved 130 messages as Markdown file.');
+    });
+  },
+
+  async 'the user goes to another tab'({ check, chat, open, openPopup, newFile }) {
+    await check('the reading waits, then goes on', async () => {
+      const page = await chat('messages=130&delay=2000');
+      const popup = await openPopup(page);
+      await popup.pick('md');
+      await sleep(500);
+      const other = await open('https://example.com/');
+      await other.call('Page.bringToFront');
+      await until(() => page.eval('document.hidden'), 'the page to be hidden');
+      await sleep(6000);
+      await page.call('Page.bringToFront');
+      await page.eval('document.hidden');
+      const again = await openPopup(page);
+      const file = await newFile(() => again.ends(60), '.md');
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
+    });
+  },
+
   async 'slow connection'({ check, chat, openPopup, newFile }) {
     await check('older messages that need 3 seconds per batch', async () => {
       const page = await chat('messages=130&batch=50&delay=3000');
@@ -282,38 +418,44 @@ const server = await startServer(work);
 const only = process.argv[2];
 let failed = 0;
 
-// Each group has its own browser, so the groups run at the same time.
-await Promise.all(
-  Object.entries(groups)
-    .filter(([name]) => !only || name.includes(only))
-    .map(async ([name, body], i) => {
-      const dir = path.join(work, String(i));
-      const downloads = path.join(dir, 'downloads');
-      fs.mkdirSync(downloads, { recursive: true });
-      const lines = [name];
-      const check = async (title, run) => {
-        const started = Date.now();
-        try {
-          await run();
-          lines.push(`  ok    ${title} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
-        } catch (error) {
-          failed += 1;
-          lines.push(`  FAIL  ${title}\n        ${error.message.split('\n').slice(0, 8).join('\n        ')}`);
-        }
-      };
-      const keep = ({ name: file, path: from }) => fs.copyFileSync(from, path.join(output, file));
-      const browser = await startBrowser({ profile: path.join(dir, 'profile'), extension: path.join(root, 'extension'), port: server.address().port, downloads });
+// Each group has its own browser. Several run at the same time, the slowest groups first.
+const SLOW = ['very slow connection, 20', 'older messages that never', 'long chats', 'very slow connection, 10', 'slow connection', 'missing'];
+const rank = (name) => {
+  const place = SLOW.findIndex((slow) => name.includes(slow));
+  return place < 0 ? SLOW.length : place;
+};
+const queue = Object.entries(groups)
+  .filter(([name]) => !only || name.includes(only))
+  .sort(([a], [b]) => rank(a) - rank(b))
+  .map(([name, body], i) => async () => {
+    const dir = path.join(work, String(i));
+    const downloads = path.join(dir, 'downloads');
+    fs.mkdirSync(downloads, { recursive: true });
+    const lines = [name];
+    const check = async (title, run) => {
+      const started = Date.now();
       try {
-        await body({ ...user(browser, downloads), check, keep });
+        await run();
+        lines.push(`  ok    ${title} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
       } catch (error) {
         failed += 1;
-        lines.push(`  FAIL  ${error.message}`);
-      } finally {
-        await browser.quit();
+        lines.push(`  FAIL  ${title}\n        ${error.message.split('\n').slice(0, 8).join('\n        ')}`);
       }
-      console.log(lines.join('\n'));
-    }),
-);
+    };
+    const keep = ({ name: file, path: from }) => fs.copyFileSync(from, path.join(output, file));
+    const browser = await startBrowser({ profile: path.join(dir, 'profile'), extension: path.join(root, 'extension'), port: server.address().port, downloads });
+    try {
+      await body({ ...user(browser, downloads), check, keep });
+    } catch (error) {
+      failed += 1;
+      lines.push(`  FAIL  ${error.message}`);
+    } finally {
+      await browser.quit();
+    }
+    console.log(lines.join('\n'));
+  });
+const AT_ONCE = 6;
+await Promise.all(Array.from({ length: AT_ONCE }, async () => { while (queue.length > 0) await queue.shift()(); }));
 server.close();
 console.log(failed === 0 ? '\nAll checks passed.' : `\n${failed} failed.`);
 process.exit(failed === 0 ? 0 : 1);

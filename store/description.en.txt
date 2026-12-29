@@ -1,26 +1,30 @@
-Save the open Muse chat as PDF, a real Word document or Markdown. Every message is counted, so you get the whole conversation or a clear warning, never a file with hidden gaps.
+Export your Muse chat to PDF, Word or Markdown. Tables stay tables, and in Word you can go on editing the formulas.
 
 WHY IT IS DIFFERENT
-muse.ai loads older messages in batches and draws only the part you are looking at. This tool scrolls through everything once, reads each message, and compares the result with the full list. If one is missing, nothing is saved and you are told.
+muse.ai loads older messages in parts and draws only the ones near the visible area. This extension scrolls through everything, waits for slow parts and compares what it has read with the list on the page. If a message can't be read, nothing is saved and you are told.
 
 WHAT YOU GET
+- Word (.docx) with real tables and editable formulas
 - PDF through the print window, with page numbers
-- Word (.docx) with real tables and formulas you can edit
-- Markdown as a file or on the clipboard
-- All messages, only the answers, or the ones you tick
-- Tables, lists, headings, code, links, pictures and time labels
+- Markdown as a file or on the clipboard, with formulas as LaTeX
+- Everything, only the answers, or the messages you tick
+- Lists, headings, code, links, pictures and time labels
 - Chinese, Japanese, Korean, Arabic and other scripts, in the PDF too
-- Light and dark mode
 
 HOW TO START
-1. Open a conversation on muse.ai in a normal tab.
+1. Open a conversation on muse.ai in a normal tab. The side panel is not supported.
 2. Click the icon, then choose a format and the messages.
 3. Keep that tab in front while it scrolls. Long conversations take a little time.
 
 PRIVATE BY DESIGN
-It works only after your click and only in that tab. Files are made on your computer. No server, no account, no tracking, no ads.
+It asks for your agreement first and works only in the tab where you click. Files are made on your computer. No server, no account, no tracking, no ads.
 
-FREE AND OPEN SOURCE
-No paid limits. Source code, help and ideas: https://github.com/sherman-yang/chat-exporter-for-muse
+LIKE IT? HAVE AN IDEA?
+Where do your conversations go afterwards: a report, your notes, an archive?
+- Rate it and leave an honest review here in the store
+- Questions, problems or ideas: write them in the Support section of this page
+- Tell a friend with the Share button
+- Give it a star on GitHub: https://github.com/sherman-yang/chat-exporter-for-muse
+I read every message. Thank you!
 
-Unofficial: not affiliated with, endorsed by or sponsored by Meta. Muse is a trademark of Meta.
+Free and open source. Unofficial: not affiliated with, endorsed by or sponsored by Meta. Muse is a trademark of Meta.

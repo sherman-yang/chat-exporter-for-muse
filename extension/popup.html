@@ -14,6 +14,16 @@
       </div>
     </header>
     <p id="error" role="alert" hidden></p>
+    <section id="consent" hidden>
+      <h2>What the extension reads</h2>
+      <ul>
+        <li>The messages, pictures and times of the chat that you export, and its name</li>
+        <li>The address of the open tab, to see whether it is muse.ai</li>
+      </ul>
+      <p>It uses them only to make your file, on this computer. Nothing is sent to the developer or anyone else. Your last choices are remembered in Chrome.</p>
+      <button id="agree" class="primary" type="button">Agree and continue</button>
+      <button id="decline" class="secondary" type="button">Not now</button>
+    </section>
     <form id="options" hidden>
       <fieldset>
         <legend>Format</legend>
@@ -52,6 +62,18 @@
       </div>
     </form>
     <button id="copy-now" class="primary" type="button" hidden>Copy now</button>
+    <section id="feedback" aria-labelledby="feedback-title" hidden>
+      <h2 id="feedback-title">What should come next?</h2>
+      <a id="tell" target="_blank">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11V11H8l-3 2.5V11H2.5z" /></svg>Tell me
+      </a>
+      <a id="rate" target="_blank">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.4l-3.6 1.9.7-4L2.2 6.5l4-.6z" /></svg>Rate
+      </a>
+      <a id="star" target="_blank">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" /></svg>Star on GitHub
+      </a>
+    </section>
     <footer>
       Unofficial, not affiliated with Meta ·
       <a href="https://github.com/sherman-yang/chat-exporter-for-muse/blob/main/PRIVACY.md" target="_blank">Privacy</a>

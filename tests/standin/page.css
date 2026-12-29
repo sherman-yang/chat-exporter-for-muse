@@ -31,3 +31,4 @@ main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 table { border-collapse: collapse; }
 td, th { padding: 4px 8px; border: 1px solid #ccc; }
 pre { overflow: auto; }
+.older { flex: none; height: 80px; }

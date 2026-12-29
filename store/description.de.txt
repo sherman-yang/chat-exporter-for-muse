@@ -1,26 +1,30 @@
-Speichere den offenen Muse-Chat als PDF, echtes Word-Dokument oder Markdown. Jede Nachricht wird gezählt: Du bekommst das ganze Gespräch oder einen klaren Hinweis, aber nie eine Datei mit versteckten Lücken.
+Muse-Chat als PDF, Word oder Markdown exportieren. Tabellen bleiben Tabellen, und Formeln kannst du in Word weiter bearbeiten.
 
 WAS ANDERS IST
-muse.ai lädt ältere Nachrichten in Etappen und zeichnet nur den sichtbaren Teil. Dieses Werkzeug scrollt einmal durch alles, liest jede Nachricht und vergleicht das Ergebnis mit der vollständigen Liste. Fehlt eine, wird nichts gespeichert, und du erfährst es.
+muse.ai lädt Älteres in Etappen und zeichnet nur, was in der Nähe des sichtbaren Bereichs liegt. Dieses Werkzeug scrollt durch alles, wartet auf langsame Teile und vergleicht das Gelesene mit der Liste auf der Seite. Lässt sich eine Nachricht nicht lesen, entsteht keine Datei, und du erfährst es.
 
 DAS BEKOMMST DU
-- PDF über das Druckfenster, mit Seitenzahlen
 - Word (.docx) mit echten Tabellen und Formeln zum Bearbeiten
-- Markdown als Datei oder in der Zwischenablage
-- Alle Nachrichten, nur die Antworten oder einzeln ausgewählte
-- Tabellen, Listen, Überschriften, Code, Links, Bilder und Zeitangaben
+- PDF über das Druckfenster, mit Seitenzahlen
+- Markdown als Datei oder in der Zwischenablage, Formeln als LaTeX
+- Alles, nur die Antworten oder einzeln Ausgewähltes
+- Listen, Überschriften, Code, Links, Bilder und Zeitangaben
 - Chinesisch, Japanisch, Koreanisch, Arabisch und mehr, auch im PDF
-- Heller und dunkler Modus
 
 SO GEHT ES LOS
-1. Öffne ein Gespräch auf muse.ai in einem normalen Tab.
-2. Klicke auf das Symbol und wähle Format und Nachrichten.
-3. Lass den Tab beim Scrollen im Vordergrund. Lange Gespräche dauern etwas.
+1. Öffne ein Gespräch auf muse.ai in einem normalen Tab. Die Seitenleiste wird nicht unterstützt.
+2. Klicke auf das Symbol und wähle Format und Umfang.
+3. Lass den Tab beim Scrollen im Vordergrund. Bei viel Inhalt dauert es etwas.
 
 DATENSCHUTZ
-Es arbeitet nur nach deinem Klick und nur in diesem Tab. Die Dateien entstehen auf deinem Computer. Kein Server, kein Konto, kein Tracking, keine Werbung.
+Es fragt zuerst nach deiner Zustimmung und arbeitet nur in dem Tab, in dem du klickst. Die Dateien entstehen auf deinem Computer. Kein Server, kein Konto, kein Tracking, keine Werbung.
 
-KOSTENLOS UND OPEN SOURCE, OBERFLÄCHE AUF ENGLISCH
-Keine Bezahlgrenzen. Quellcode, Hilfe und Ideen: https://github.com/sherman-yang/chat-exporter-for-muse
+GEFÄLLT ES DIR? HAST DU EINE IDEE?
+Wohin kommen deine Gespräche danach: in einen Bericht, in Notizen, ins Archiv?
+- Bewerte es und schreibe eine ehrliche Rezension hier im Store
+- Fragen, Probleme oder Ideen: bitte im Bereich "Support" dieser Seite
+- Erzähle es weiter, mit dem Knopf "Teilen"
+- Gib einen Stern auf GitHub: https://github.com/sherman-yang/chat-exporter-for-muse
+Ich lese alles. Danke!
 
-Inoffiziell: nicht mit Meta verbunden, nicht von Meta empfohlen oder gesponsert. Muse ist eine Marke von Meta.
+Kostenlos und Open Source, Oberfläche auf Englisch. Inoffiziell: nicht mit Meta verbunden, nicht von Meta empfohlen oder gesponsert. Muse ist eine Marke von Meta.

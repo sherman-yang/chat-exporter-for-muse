@@ -19,12 +19,14 @@ function png(file) {
 }
 
 test('name and summary fit, in every language', () => {
-  assert.ok(manifest.name.length <= 75);
+  assert.equal(manifest.name, '__MSG_name__');
+  assert.equal(manifest.short_name, 'Chat Exporter');
   assert.equal(manifest.description, '__MSG_description__');
   assert.ok(locales.includes(manifest.default_locale));
   for (const locale of locales) {
-    const { message } = JSON.parse(read(`extension/_locales/${locale}/messages.json`)).description;
-    assert.ok(message.length <= 132, `${locale}: ${message.length} characters`);
+    const { name, description } = JSON.parse(read(`extension/_locales/${locale}/messages.json`));
+    assert.ok(name.message.startsWith('Chat Exporter for Muse') && name.message.length <= 75, `${locale}: name`);
+    assert.ok(description.message.length <= 132, `${locale}: ${description.message.length} characters`);
   }
 });
 
@@ -50,6 +52,11 @@ test('there is a description for every language, without keyword spam', () => {
   }
 });
 
+test('the instructions for the reviewer fit', () => {
+  const text = listing.split('## Test instructions')[1].trim().replace(/^> ?/gm, '');
+  assert.ok(text.length <= 500, `${text.length} characters`);
+});
+
 test('images have the required sizes', () => {
   assert.deepEqual(png('extension/icons/128.png'), { size: '128x128', alpha: true });
   const shots = list('store/images').filter((file) => /^\d/.test(file));
@@ -70,7 +77,7 @@ test('every permission is justified, and none that is not requested', () => {
 test('the listing leads to the repository and the privacy policy', () => {
   assert.equal(manifest.homepage_url, repository);
   assert.ok(listing.includes(`| Homepage URL | \`${repository}\` |`));
-  assert.ok(listing.includes(`| Support URL | \`${repository}/issues\` |`));
+  assert.ok(listing.includes('| Support URL | Empty'));
   const url = /Privacy policy URL:\*\* `([^`]+)`/.exec(listing)[1];
   assert.equal(url, `${repository}/blob/main/PRIVACY.md`);
   assert.ok(read('extension/popup.html').includes(url));

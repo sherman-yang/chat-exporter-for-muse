@@ -9,7 +9,7 @@ The texts and answers for the [developer dashboard](https://chrome.google.com/we
 
 ## Package
 
-`store/package.sh` creates `dist/chat-exporter-for-muse-<version>.zip`. The name, the summary and the 128×128 icon come from that file. The summary is in `extension/_locales/`. The interface is in English only, and every translated description says so.
+`store/package.sh` creates `dist/chat-exporter-for-muse-<version>.zip`. The name, the summary and the 128×128 icon come from that file. The name and the summary are in `extension/_locales/`. `store/release.json` has the search phrases that they should be found with, and the published version. The interface is in English only, and every translated description says so.
 
 ## Store listing
 
@@ -18,11 +18,11 @@ The texts and answers for the [developer dashboard](https://chrome.google.com/we
 | Description, English (default) | `description.en.txt` |
 | Description, other languages | `description.<language>.txt`, one for each folder in `extension/_locales/` |
 | Category | Tools |
-| Screenshots (1280×800), in this order | `images/1-formats.png`, `images/2-complete.png`, `images/3-choose.png`, `images/4-result.png`, `images/5-private.png` |
+| Screenshots (1280×800), in this order | `images/1-formats.png`, `images/2-result.png`, `images/3-choose.png`, `images/4-complete.png`, `images/5-private.png` |
 | Small promo tile (440×280) | `images/promo-small.png` |
 | Marquee promo tile (1400×560) | `images/promo-marquee.png` |
 | Homepage URL | `https://github.com/sherman-yang/chat-exporter-for-muse` |
-| Support URL | `https://github.com/sherman-yang/chat-exporter-for-muse/issues` |
+| Support URL | Empty, so that messages stay in the store. **Settings > Item support: Visibility** has to be on |
 | Mature content | No |
 
 `node store/render-images.mjs` creates all images from the current popup and print page, with a made-up chat. Run it after every visible change, because the store requires up-to-date screenshots.
@@ -42,6 +42,8 @@ The texts and answers for the [developer dashboard](https://chrome.google.com/we
 
 **Remote code:** No, I am not using remote code. All code is inside the package.
 
+**Consent:** before anything is read, the popup lists this data and asks the user to agree. If an update handles other data, `CONSENT` in `extension/popup.js` gets a new number, and the popup asks again.
+
 **Data usage:** select these types:
 
 - Personal communications: the messages of the chat that the user exports.
@@ -60,8 +62,8 @@ Free of charge, visibility Public, all regions.
 ## Test instructions
 
 > You need a muse.ai account with at least one chat.
->
-> 1. Open a chat on https://muse.ai in a normal tab and wait until the answer is finished.
-> 2. Click the extension icon, choose "Word" and "All messages", and click "Save Word file". The chat scrolls while it is read, then the file is downloaded.
-> 3. Click the icon again, choose "PDF" and click "Open print window". A page with the chat and Chrome's print window open. Choose "Save as PDF".
-> 4. Choose "Choose messages" to export only the messages that you tick.
+> 1. Open a chat on https://muse.ai in a normal tab.
+> 2. Click the extension icon, then "Agree and continue".
+> 3. Choose "Word" and "All messages", then "Save Word file". The chat scrolls while it is read, then the file is downloaded.
+> 4. Click the icon again, choose "PDF", then "Open print window". Choose "Save as PDF".
+> 5. "Choose messages" exports only the messages you tick.

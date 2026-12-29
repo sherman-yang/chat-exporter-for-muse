@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "default_locale": "en",
   "homepage_url": "https://github.com/sherman-yang/chat-exporter-for-muse",
-  "name": "Chat Exporter for Muse",
+  "name": "__MSG_name__",
+  "short_name": "Chat Exporter",
   "version": "1.0.0",
   "description": "__MSG_description__",
   "icons": {

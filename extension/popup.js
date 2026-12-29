@@ -1,23 +1,31 @@
 import { ask, fetchChat } from './chat.js';
-import { fileName } from './formats/common.js';
+import { fileName, UNSURE } from './formats/common.js';
 import { toDocx } from './formats/docx.js';
 import { toMarkdown } from './formats/markdown.js';
+import { linksFor } from './links.js';
 
 const $ = (id) => document.getElementById(id);
-const VIEWS = ['options', 'progress', 'picker', 'copy-now'];
+const VIEWS = ['consent', 'options', 'progress', 'picker', 'copy-now'];
 const BUTTONS = { pdf: 'Open print window', docx: 'Save Word file', md: 'Save Markdown file', copy: 'Copy as Markdown' };
 const POLL_MS = 150;
+const CONSENT = '1'; // a new number asks again, needed when the extension handles other data
 // Countries that print on Letter paper. The others use A4.
 const LETTER = /-(US|CA|MX|PH|CL|CO|VE|CR|GT|PA|DO|PR|NI|SV)\b/i;
 
-const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+let tab;
+let running; // the ID of the export that is being read
 let stopped = false;
+
+const waiting = () => ($('status').textContent = 'Waiting for the Muse page…');
+const askPage = (type, details) => ask(tab.id, type, details, waiting);
 
 const plural = (count, word) => `${count.toLocaleString('en')} ${word}${count === 1 ? '' : 's'}`;
 const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 
 function show(view) {
   for (const id of VIEWS) $(id).hidden = id !== view;
+  // Not where the user has to decide something.
+  $('feedback').hidden = view === 'consent' || view === 'picker';
 }
 
 function fail(message) {
@@ -42,21 +50,23 @@ function update() {
 }
 
 async function ready(message) {
-  const { title, hasChat } = await ask(tab.id, 'state');
+  const { title, hasChat } = await askPage('state');
   $('status').textContent = message ?? (hasChat ? title : 'Open a chat first');
   show('options');
   $('export').disabled = !hasChat;
 }
 
 // Follows the capture in the page until it ends. Returns null if it was cancelled.
-async function follow() {
+async function follow(id) {
   show('progress');
+  running = id;
   stopped = false;
   for (;;) {
-    const state = await ask(tab.id, 'state');
+    const state = await askPage('state');
     if (state.status === 'done') return state;
     if (state.status === 'failed') throw new Error(state.error);
-    if (stopped || state.status === 'idle' || state.status === 'cancelled') return null;
+    if (stopped || state.status === 'cancelled') return null;
+    if (state.status === 'idle') throw new Error('The chat has changed. Please export it again.');
     if (state.waiting) $('status').textContent = 'Paused. Go back to the Muse tab to continue.';
     else if (state.status === 'loading') $('status').textContent = `Loading older messages… ${state.found || ''}`;
     else $('status').textContent = `Reading ${state.read} of ${plural(state.found, 'message')}…`;
@@ -82,27 +92,32 @@ function notes({ unreadable, empty }) {
   return list.length > 0 ? ` ${list.join('. ')}. The export marks the places.` : '';
 }
 
+async function saved(message, state) {
+  await ready(`${message}${notes(state)}`);
+  if (state.unsure) fail(UNSURE);
+}
+
 async function exportMessages(ids, state) {
   if (ids.length === 0) throw new Error('There are no messages to export.');
-  if (!(await ask(tab.id, 'choose', { ids }))?.ok) throw new Error('The chat has changed. Please export it again.');
+  if (!(await askPage('choose', { ids }))?.ok) throw new Error('The chat has changed. Please export it again.');
   const format = chosen('format');
   if (format === 'pdf') {
     await chrome.tabs.create({ url: `print.html#${tab.id}`, index: tab.index + 1, windowId: tab.windowId });
-    return ready(`Print page opened with ${plural(ids.length, 'message')}.${notes(state)}`);
+    return saved(`Print page opened with ${plural(ids.length, 'message')}.`, state);
   }
   $('status').textContent = 'Creating the file…';
-  const chat = await fetchChat(tab.id);
+  const chat = await fetchChat(tab.id, waiting);
   if (format === 'docx') {
     const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     save(await toDocx(chat, LETTER.test(navigator.language) ? 'letter' : 'a4'), type, fileName(chat, 'docx'));
-    return ready(`Saved ${plural(ids.length, 'message')} as Word file.${notes(state)}`);
+    return saved(`Saved ${plural(ids.length, 'message')} as Word file.`, state);
   }
   const text = toMarkdown(chat);
   if (format === 'md') {
     save(text, 'text/markdown', fileName(chat, 'md'));
-    return ready(`Saved ${plural(ids.length, 'message')} as Markdown file.${notes(state)}`);
+    return saved(`Saved ${plural(ids.length, 'message')} as Markdown file.`, state);
   }
-  const done = () => ready(`Copied ${plural(ids.length, 'message')}.${notes(state)}`);
+  const done = () => saved(`Copied ${plural(ids.length, 'message')}.`, state);
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -145,7 +160,7 @@ let readState = null;
 async function finish(state) {
   if (!state) return ready('Cancelled. Nothing was saved.');
   readState = state;
-  const { messages } = await ask(tab.id, 'list');
+  const { messages } = await askPage('list');
   const choice = chosen('messages');
   if (choice !== 'pick') return exportMessages(messages.filter(({ role }) => choice === 'all' || role === 'assistant').map(({ id }) => id), state);
   $('status').textContent = state.title;
@@ -174,15 +189,15 @@ $('options').addEventListener('change', update);
 $('options').addEventListener('submit', (event) => {
   event.preventDefault();
   attempt(async () => {
-    const state = await ask(tab.id, 'state');
+    const state = await askPage('state');
     if (state.status === 'done') return finish(state); // read already, and nothing has changed
-    await ask(tab.id, 'start');
-    return finish(await follow());
+    const { id } = await askPage('start', { id: crypto.randomUUID() });
+    return finish(await follow(id));
   });
 });
 $('cancel').addEventListener('click', () => {
   stopped = true;
-  ask(tab.id, 'cancel');
+  askPage('cancel', { id: running }).catch(() => {});
 });
 $('picker').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -208,17 +223,38 @@ for (const [id, checked] of [['pick-all', true], ['pick-none', false]]) {
   });
 }
 
-restore();
-update();
-const host = tab?.url ? new URL(tab.url).hostname : '';
-if (host !== 'muse.ai' && !host.endsWith('.muse.ai')) {
-  $('status').textContent = 'Open a chat on muse.ai, then click the icon again.';
-} else {
-  attempt(async () => {
+// Reads nothing before the user has agreed, not even the address of the tab.
+async function open() {
+  restore();
+  update();
+  [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const host = tab?.url ? new URL(tab.url).hostname : '';
+  if (host !== 'muse.ai' && !host.endsWith('.muse.ai')) {
+    $('status').textContent = 'Open a chat on muse.ai, then click the icon again.';
+    show(null);
+    return;
+  }
+  await attempt(async () => {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['capture.js'] });
-    const { status } = await ask(tab.id, 'state');
+    const { id, status } = await askPage('state');
     // This window was closed while the chat was being read. Continue where it was.
-    if (status === 'loading' || status === 'reading') return finish(await follow());
+    if (status === 'loading' || status === 'reading') return finish(await follow(id));
     return ready();
   });
+}
+
+$('agree').addEventListener('click', () => {
+  localStorage.setItem('consent', CONSENT);
+  $('status').textContent = 'Loading…';
+  show(null);
+  open();
+});
+$('decline').addEventListener('click', () => window.close());
+
+for (const [id, address] of Object.entries(linksFor({ id: chrome.runtime.id, manifest: chrome.runtime.getManifest() }))) $(id).href = address;
+
+if (localStorage.getItem('consent') === CONSENT) open();
+else {
+  $('status').textContent = 'Before you start';
+  show('consent');
 }

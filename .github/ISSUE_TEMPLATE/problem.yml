@@ -1,0 +1,33 @@
+name: Problem
+description: Something doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling me. Any language is fine. **Never post private chats**, and check your screenshots for names and email addresses.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: |
+        1. I chose Word and all messages.
+        2. The popup said "…".
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Which format?
+      options:
+        - PDF
+        - Word
+        - Markdown file
+        - Copy as Markdown
+        - All of them
+    validations:
+      required: true
+  - type: input
+    id: length
+    attributes:
+      label: How many messages does the chat have, roughly?

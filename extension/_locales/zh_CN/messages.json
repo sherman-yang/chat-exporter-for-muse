@@ -1,5 +1,8 @@
 {
+  "name": {
+    "message": "Chat Exporter for Muse：导出 PDF、Word、Markdown"
+  },
   "description": {
-    "message": "把打开的 Muse 对话保存为 PDF、Word 或 Markdown，保留表格、公式和图片。内容完整，免费，数据只留在本机。非官方插件。"
+    "message": "把 Muse 对话导出为 PDF、Word 或 Markdown。完整保存聊天记录，保留表格、公式和图片。免费，数据只留在本机。非官方插件。"
   }
 }

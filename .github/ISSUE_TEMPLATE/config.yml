@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the questions and answers
+    url: https://github.com/sherman-yang/chat-exporter-for-muse#questions
+    about: Formats, long chats, privacy and what is not supported.

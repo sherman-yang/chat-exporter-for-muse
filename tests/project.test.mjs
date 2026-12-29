@@ -23,6 +23,7 @@ test('all code is in the package, and nothing is sent anywhere', () => {
 
 test('the popup and the documents say that this is unofficial', () => {
   assert.ok(read('extension/popup.html').includes('Unofficial, not affiliated with Meta'));
+  assert.ok(read('CHANGELOG.md').includes(`## ${manifest.version}\n`));
   for (const file of ['README.md', 'PRIVACY.md']) assert.match(read(file), /not affiliated with, endorsed by or sponsored by Meta/);
 });
 
@@ -33,7 +34,7 @@ test('English and Chinese documents have the same structure', () => {
       .filter((line) => line.trim())
       .map((line) => /^\s*(#+ |\||- |\d+\. |```\w*|> |<img|\[!\[)/.exec(line)?.[1] ?? 'text');
   const code = (file) => read(file).match(/```[\s\S]*?```/g);
-  for (const name of ['README', 'PRIVACY']) {
+  for (const name of ['README', 'PRIVACY', 'CHANGELOG']) {
     assert.deepEqual(shape(`${name}.zh-CN.md`), shape(`${name}.md`), name);
     assert.deepEqual(code(`${name}.zh-CN.md`), code(`${name}.md`), name);
   }

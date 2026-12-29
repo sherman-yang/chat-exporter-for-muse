@@ -59,8 +59,8 @@ const messages = [
 ].map(([role, time, preview], i) => ({ id: String(i), role, time, preview }));
 let status = 'idle';
 const answers = {
-  state: () => ({ status, hasChat: true, title: 'Garden plans', found: 887, read: 512 }),
-  start: () => { status = mode === 'progress' ? 'reading' : 'done'; return { ok: true }; },
+  state: () => ({ id: '1', status, hasChat: true, title: 'Garden plans', found: 887, read: 512 }),
+  start: () => { status = mode === 'progress' ? 'reading' : 'done'; return { id: '1' }; },
   list: () => ({ messages }),
   part: () => ({ title: 'Garden plans', total: 24, count: 2, pieces: items.map((item) => ({ item })), more: false }),
 };
@@ -68,8 +68,10 @@ window.print = () => {};
 window.chrome = {
   tabs: { query: async () => [{ id: 1, index: 0, url: 'https://muse.ai/' }], sendMessage: async (id, { type }) => answers[type]() },
   scripting: { executeScript: async () => {} },
+  runtime: { id: '', getManifest: () => ({}) },
 };
 localStorage.clear();
+if (mode !== 'consent') localStorage.setItem('consent', '1');
 const $ = (selector) => document.querySelector(selector);
 if (mode === 'progress') setTimeout(() => $('#export').click(), 300);
 if (mode === 'pick') {
@@ -129,14 +131,14 @@ const artwork = (size) => `<div class="art">${icon}<div class="files"><b>PDF</b>
 const banner = 'body { display: flex; align-items: center; justify-content: center; background: linear-gradient(120deg, #b9e0e4, #e8f4ec) }';
 
 const images = {
-  'store/images/1-formats.png': [1280, 800, 1, screenshot('Save your Muse chat as PDF, Word or Markdown', 'With tables, formulas and pictures.', frame('popup.html#list', 340, 1.45))],
-  'store/images/2-complete.png': [1280, 800, 1, screenshot('The whole chat, or a clear warning', 'Every message is counted. If one is missing, nothing is saved.', frame('popup.html#progress', 340, 1.6))],
+  'store/images/1-formats.png': [1280, 800, 1, screenshot('Export your Muse chat to PDF, Word or Markdown', 'With tables, formulas and pictures.', frame('popup.html#list', 340, 1.26))],
+  'store/images/4-complete.png': [1280, 800, 1, screenshot('Long chat? It reads every part', 'It waits for slow parts. If a message can’t be read, nothing is saved.', frame('popup.html#progress', 340, 1.6))],
   'store/images/3-choose.png': [1280, 800, 1, screenshot('Pick the messages you need', 'All of them, only the answers, or the ones you tick.', frame('popup.html#pick', 340, 1.45))],
-  'store/images/4-result.png': [1280, 800, 1, screenshot('Tables and formulas stay intact', 'Real tables and formulas you can edit in Word.', frame('print.html#1', 540, 1.16)).replace('.text { width: 480px }', '.text { width: 440px }')],
-  'store/images/5-private.png': [1280, 800, 1, screenshot('Only on your computer', 'No server, no account, no tracking, no ads. Free.', frame('popup.html#list', 340, 1.45), dark)],
+  'store/images/2-result.png': [1280, 800, 1, screenshot('Tables and formulas stay intact', 'In Word, you can go on editing them.', frame('print.html#1', 540, 1.16)).replace('.text { width: 480px }', '.text { width: 440px }')],
+  'store/images/5-private.png': [1280, 800, 1, screenshot('Only on your computer', 'It asks first. No server, no account, no tracking, no ads.', frame('popup.html#consent', 340, 1.45), dark)],
   'store/images/promo-small.png': [440, 280, 1, base(440, 280, banner, artwork(150))],
-  'store/images/promo-marquee.png': [1400, 560, 1, base(1400, 560, `${banner} body { gap: 110px; color: #17333a } h1 { font-size: 84px; line-height: 1.08; letter-spacing: -2px }`, `${artwork(270)}<h1>Chat<br>Exporter</h1>`)],
-  'assets/screenshot.png': [340, 474, 2, null],
+  'store/images/promo-marquee.png': [1400, 560, 1, base(1400, 560, `${banner} body { gap: 110px; color: #17333a } h1 { font-size: 84px; line-height: 1.08; letter-spacing: -2px } p { margin-top: 14px; font-size: 44px; color: #47626a }`, `${artwork(270)}<div><h1>Chat<br>Exporter</h1><p>for Muse</p></div>`)],
+  'assets/screenshot.png': [340, 558, 2, null],
 };
 
 try {
