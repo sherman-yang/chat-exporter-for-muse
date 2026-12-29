@@ -15,7 +15,7 @@
 - **Four ways out:** PDF, a real Word file (`.docx`), a Markdown file, or Markdown on the clipboard.
 - **Checks for gaps:** the extension compares the messages on the page with the ones it has read. If one can't be read, it says so and saves nothing. It also waits for slow connections.
 - **Continue in another AI:** copy the whole chat as Markdown and paste it there. Each message says whether it is from you or from Muse.
-- **Your choice of messages:** the whole chat, only Muse's answers, or single messages.
+- **Your choice of messages:** the whole chat, only yours, only Muse's answers, or single messages.
 - **Keeps the formatting:** tables, lists, headings, bold, links, dividers, code blocks, formulas, pictures and Muse's time labels.
 - **All languages:** Chinese, Japanese, Korean, Arabic and others, also in the PDF.
 - **Free and private:** no limits, no account, no server, no tracking. Chrome shows no permission warning.
@@ -163,7 +163,7 @@ muse.ai draws only the messages near the visible area and loads older ones when 
 
 ### Can I export only some messages?
 
-Yes. Choose "Only Muse's answers", or "Choose messages" and tick the ones you want. Hold Shift to tick a whole range.
+Yes. Choose "Only my messages" or "Only Muse's answers", or "Choose messages" and tick the ones you want. Hold Shift to tick a whole range.
 
 ### Are my chats sent anywhere?
 

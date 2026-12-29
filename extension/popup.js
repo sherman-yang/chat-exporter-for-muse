@@ -162,7 +162,7 @@ async function finish(state) {
   readState = state;
   const { messages } = await askPage('list');
   const choice = chosen('messages');
-  if (choice !== 'pick') return exportMessages(messages.filter(({ role }) => choice === 'all' || role === 'assistant').map(({ id }) => id), state);
+  if (choice !== 'pick') return exportMessages(messages.filter(({ role }) => choice === 'all' || role === choice).map(({ id }) => id), state);
   $('status').textContent = state.title;
   $('messages').replaceChildren(...messages.map(messageRow));
   lastBox = null;

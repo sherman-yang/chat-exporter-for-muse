@@ -133,12 +133,12 @@ const banner = 'body { display: flex; align-items: center; justify-content: cent
 const images = {
   'store/images/1-formats.png': [1280, 800, 1, screenshot('Keep your whole Muse chat, or take it to another AI', 'Export to PDF, Word or Markdown.', frame('popup.html#list', 340, 1.26))],
   'store/images/4-continue.png': [1280, 800, 1, screenshot('Continue in another AI', 'Copy the whole chat as Markdown and paste it there.', frame('popup.html#copy', 340, 1.26))],
-  'store/images/3-choose.png': [1280, 800, 1, screenshot('Pick the messages you need', 'All of them, only the answers, or the ones you tick.', frame('popup.html#pick', 340, 1.45))],
+  'store/images/3-choose.png': [1280, 800, 1, screenshot('Pick the messages you need', 'All, only yours, only the answers, or the ones you tick.', frame('popup.html#pick', 340, 1.45))],
   'store/images/2-result.png': [1280, 800, 1, screenshot('Tables and formulas stay intact', 'In Word, you can go on editing them.', frame('print.html#1', 540, 1.16)).replace('.text { width: 480px }', '.text { width: 440px }')],
   'store/images/5-private.png': [1280, 800, 1, screenshot('Only on your computer', 'It asks first. No server, no account, no tracking, no ads.', frame('popup.html#consent', 340, 1.45), dark)],
   'store/images/promo-small.png': [440, 280, 1, base(440, 280, banner, artwork(150))],
   'store/images/promo-marquee.png': [1400, 560, 1, base(1400, 560, `${banner} body { gap: 110px; color: #17333a } h1 { font-size: 84px; line-height: 1.08; letter-spacing: -2px } p { margin-top: 14px; font-size: 44px; color: #47626a }`, `${artwork(270)}<div><h1>Chat<br>Exporter</h1><p>for Muse</p></div>`)],
-  'assets/screenshot.png': [340, 542, 2, null],
+  'assets/screenshot.png': [340, 581, 2, null],
 };
 
 try {

@@ -11,7 +11,7 @@ DAS BEKOMMST DU
 - Word (.docx) mit echten Tabellen und Formeln zum Bearbeiten
 - PDF über das Druckfenster, mit Seitenzahlen
 - Markdown als Datei oder in der Zwischenablage, Formeln als LaTeX
-- Alles, nur die Antworten oder einzeln Ausgewähltes
+- Alles, nur deine Beiträge, nur die Antworten oder einzeln Ausgewähltes
 - Listen, Überschriften, Code, Links, Bilder und Zeitangaben
 - Chinesisch, Japanisch, Koreanisch, Arabisch und mehr, auch im PDF
 

@@ -11,7 +11,7 @@ WHAT YOU GET
 - Word (.docx) with real tables and editable formulas
 - PDF through the print window, with page numbers
 - Markdown as a file or on the clipboard, with formulas as LaTeX
-- Everything, only the answers, or the messages you tick
+- Everything, only yours, only the answers, or the messages you tick
 - Lists, headings, code, links, pictures and time labels
 - Chinese, Japanese, Korean, Arabic and other scripts, in the PDF too
 

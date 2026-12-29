@@ -170,12 +170,23 @@ const groups = {
     const page = await chat('messages=60');
     const popup = await openPopup(page);
     await check('only Muse’s answers', async () => {
-      await popup.pick('md', 'muse');
+      await popup.pick('md', 'assistant');
       const file = await newFile(() => popup.ends(), '.md');
       const text = fs.readFileSync(file.path, 'utf8');
       assert.deepEqual(unique(text), expected(60, 2, 1));
       assert.doesNotMatch(text, /^## You$/m);
       assert.match(text, /30 of 60 messages/);
+    });
+    await check('only my messages, with their time labels', async () => {
+      await popup.pick('md', 'user');
+      const file = await newFile(() => popup.ends(), '.md');
+      const text = fs.readFileSync(file.path, 'utf8');
+      assert.equal(file.text, 'Saved 30 messages as Markdown file.');
+      assert.deepEqual(unique(text), expected(60, 2));
+      assert.doesNotMatch(text, /^## Muse$/m);
+      assert.match(text, /30 of 60 messages/);
+      assert.match(text, /^\*Sep 1, 1:07 AM\*$/m);
+      assert.ok((await popup.eval('document.documentElement.scrollHeight')) <= 600, 'Chrome shows at most 600 pixels');
     });
     const rows = (code) => popup.eval(`[...document.querySelectorAll('#messages input')]${code}`);
     await check('single messages, also with Shift, and their time labels', async () => {
