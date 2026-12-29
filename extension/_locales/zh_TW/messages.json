@@ -3,6 +3,6 @@
     "message": "Chat Exporter for Muse：匯出 PDF、Word、Markdown"
   },
   "description": {
-    "message": "把 Muse 對話匯出為 PDF、Word 或 Markdown。完整儲存聊天記錄，保留表格、公式和圖片。免費，資料只留在本機。非官方擴充功能。"
+    "message": "保留整個 Muse 對話，或發給別的 AI 繼續聊。可匯出為 PDF、Word 或 Markdown，儲存聊天記錄、表格和公式。免費，擴充功能不會上傳資料。非官方。"
   }
 }

@@ -60,7 +60,7 @@ const messages = [
 let status = 'idle';
 const answers = {
   state: () => ({ id: '1', status, hasChat: true, title: 'Garden plans', found: 887, read: 512 }),
-  start: () => { status = mode === 'progress' ? 'reading' : 'done'; return { id: '1' }; },
+  start: () => { status = 'done'; return { id: '1' }; },
   list: () => ({ messages }),
   part: () => ({ title: 'Garden plans', total: 24, count: 2, pieces: items.map((item) => ({ item })), more: false }),
 };
@@ -73,7 +73,7 @@ window.chrome = {
 localStorage.clear();
 if (mode !== 'consent') localStorage.setItem('consent', '1');
 const $ = (selector) => document.querySelector(selector);
-if (mode === 'progress') setTimeout(() => $('#export').click(), 300);
+if (mode === 'copy') setTimeout(() => $('[value="copy"]').click(), 300);
 if (mode === 'pick') {
   setTimeout(() => ($('[value="docx"]').click(), $('[value="pick"]').click(), $('#export').click()), 300);
   setTimeout(() => {
@@ -131,8 +131,8 @@ const artwork = (size) => `<div class="art">${icon}<div class="files"><b>PDF</b>
 const banner = 'body { display: flex; align-items: center; justify-content: center; background: linear-gradient(120deg, #b9e0e4, #e8f4ec) }';
 
 const images = {
-  'store/images/1-formats.png': [1280, 800, 1, screenshot('Export your Muse chat to PDF, Word or Markdown', 'With tables, formulas and pictures.', frame('popup.html#list', 340, 1.26))],
-  'store/images/4-complete.png': [1280, 800, 1, screenshot('Long chat? It reads every part', 'It waits for slow parts. If a message can’t be read, nothing is saved.', frame('popup.html#progress', 340, 1.6))],
+  'store/images/1-formats.png': [1280, 800, 1, screenshot('Keep your whole Muse chat, or take it to another AI', 'Export to PDF, Word or Markdown.', frame('popup.html#list', 340, 1.26))],
+  'store/images/4-continue.png': [1280, 800, 1, screenshot('Continue in another AI', 'Copy the whole chat as Markdown and paste it there.', frame('popup.html#copy', 340, 1.26))],
   'store/images/3-choose.png': [1280, 800, 1, screenshot('Pick the messages you need', 'All of them, only the answers, or the ones you tick.', frame('popup.html#pick', 340, 1.45))],
   'store/images/2-result.png': [1280, 800, 1, screenshot('Tables and formulas stay intact', 'In Word, you can go on editing them.', frame('print.html#1', 540, 1.16)).replace('.text { width: 480px }', '.text { width: 440px }')],
   'store/images/5-private.png': [1280, 800, 1, screenshot('Only on your computer', 'It asks first. No server, no account, no tracking, no ads.', frame('popup.html#consent', 340, 1.45), dark)],

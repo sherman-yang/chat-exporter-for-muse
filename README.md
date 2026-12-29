@@ -4,7 +4,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Export your [muse.ai](https://muse.ai) chat to **PDF, Word or Markdown** with one Chrome extension. Tables stay tables, and in Word you can go on editing the formulas.
+**Keep your whole [muse.ai](https://muse.ai) chat, or take it to another AI.** This Chrome extension exports it to PDF, Word or Markdown. Tables stay tables, and in Word you can go on editing the formulas.
 
 > Unofficial. This project is not affiliated with, endorsed by or sponsored by Meta.
 
@@ -14,6 +14,7 @@ Export your [muse.ai](https://muse.ai) chat to **PDF, Word or Markdown** with on
 
 - **Four ways out:** PDF, a real Word file (`.docx`), a Markdown file, or Markdown on the clipboard.
 - **Checks for gaps:** the extension compares the messages on the page with the ones it has read. If one can't be read, it says so and saves nothing. It also waits for slow connections.
+- **Continue in another AI:** copy the whole chat as Markdown and paste it there. Each message says whether it is from you or from Muse.
 - **Your choice of messages:** the whole chat, only Muse's answers, or single messages.
 - **Keeps the formatting:** tables, lists, headings, bold, links, dividers, code blocks, formulas, pictures and Muse's time labels.
 - **All languages:** Chinese, Japanese, Korean, Arabic and others, also in the PDF.
@@ -62,7 +63,7 @@ Did it work? [A star](https://github.com/sherman-yang/chat-exporter-for-muse) he
 - Keep the Muse tab in front while the chat is read. If you go to another tab, the reading pauses until you come back.
 - You can close the popup while the chat is read. Open it again to get the file.
 - A long chat takes time, because muse.ai loads its older messages in batches. A second export of the same, unchanged chat starts at once.
-- To choose many messages in the list, click the first one, then the last one while you hold Shift.
+- To choose many messages in the list, click the first one, then the last one while you hold Shift. **Invert** swaps the ticked and the other messages.
 - Muse's time labels stand between groups of messages. They are copied as Muse shows them, so today's labels may have no date. The top of every export has the date and time.
 
 ## How it works
@@ -151,6 +152,10 @@ Open the chat on muse.ai, click the icon of Chat Exporter for Muse, choose PDF a
 ### Can I save a Muse chat as a Word document?
 
 Yes. Chat Exporter for Muse creates a `.docx` file with real tables, lists, pictures and page numbers. Formulas become Word formulas that you can edit.
+
+### How do I continue a Muse chat in another AI?
+
+Choose "Copy" and paste the text into the other AI, or attach the Markdown file. The headings "You" and "Muse" show who wrote what. Tell the other AI in one sentence what to do with it. If the chat is too long for it, choose only the messages that matter. Pictures are only described in Markdown; use PDF or Word if the other AI reads such files.
 
 ### Why does printing the page miss parts of a long chat?
 

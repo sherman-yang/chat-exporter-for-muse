@@ -18,7 +18,7 @@ The texts and answers for the [developer dashboard](https://chrome.google.com/we
 | Description, English (default) | `description.en.txt` |
 | Description, other languages | `description.<language>.txt`, one for each folder in `extension/_locales/` |
 | Category | Tools |
-| Screenshots (1280×800), in this order | `images/1-formats.png`, `images/2-result.png`, `images/3-choose.png`, `images/4-complete.png`, `images/5-private.png` |
+| Screenshots (1280×800), in this order | `images/1-formats.png`, `images/2-result.png`, `images/3-choose.png`, `images/4-continue.png`, `images/5-private.png` |
 | Small promo tile (440×280) | `images/promo-small.png` |
 | Marquee promo tile (1400×560) | `images/promo-marquee.png` |
 | Homepage URL | `https://github.com/sherman-yang/chat-exporter-for-muse` |

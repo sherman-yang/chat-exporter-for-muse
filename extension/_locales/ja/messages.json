@@ -3,6 +3,6 @@
     "message": "Chat Exporter for Muse：PDF・Word・Markdown にエクスポート"
   },
   "description": {
-    "message": "Muse のチャットを PDF、Word、Markdown にエクスポート。会話全体を表、数式、画像ごと保存。無料、データは端末内だけ。非公式です。"
+    "message": "Muse のチャット全体を保存、または別の AI で続けられます。PDF、Word、Markdown にエクスポート。表と数式もそのまま。無料、データの送信なし。非公式です。"
   }
 }

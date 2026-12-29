@@ -216,9 +216,9 @@ $('messages').addEventListener('click', (event) => {
   lastBox = box;
   countPicked();
 });
-for (const [id, checked] of [['pick-all', true], ['pick-none', false]]) {
+for (const [id, change] of [['pick-all', () => true], ['pick-none', () => false], ['pick-invert', (checked) => !checked]]) {
   $(id).addEventListener('click', () => {
-    for (const box of boxes()) box.checked = checked;
+    for (const box of boxes()) box.checked = change(box.checked);
     countPicked();
   });
 }

@@ -6,7 +6,7 @@
 
 第一个版本。
 
-- 把当前打开的 muse.ai 对话导出为 PDF、Word 或 Markdown 文件，或复制为 Markdown
+- 把当前打开的 muse.ai 对话导出为 PDF、Word 或 Markdown 文件，或复制为 Markdown 发给别的 AI
 - 可选全部消息、只要 Muse 的回答，或逐条勾选
 - 保留表格、列表、代码、链接、图片、时间标签，以及在 Word 里可以编辑的公式
 - 网络慢时会等待。只要有一条消息读不出来，就不保存任何文件，并且会告诉你

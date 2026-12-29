@@ -1,4 +1,8 @@
-Export your Muse chat to PDF, Word or Markdown. Tables stay tables, and in Word you can go on editing the formulas.
+Keep your whole Muse chat, or take it to another AI. Export it to PDF, Word or Markdown.
+
+TWO REASONS TO EXPORT
+- Keep it: a copy on your computer that you can read, search, print and share without muse.ai
+- Pass it on: copy everything, paste it into another AI and continue there. You see who said what. Pictures become short notes
 
 WHY IT IS DIFFERENT
 muse.ai loads older messages in parts and draws only the ones near the visible area. This extension scrolls through everything, waits for slow parts and compares what it has read with the list on the page. If a message can't be read, nothing is saved and you are told.

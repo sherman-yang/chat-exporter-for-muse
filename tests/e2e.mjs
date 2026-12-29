@@ -193,13 +193,20 @@ const groups = {
       assert.deepEqual(unique(text), ['msg-0003', 'msg-0004', 'msg-0006', 'msg-0007', 'msg-0008']);
       assert.deepEqual(text.match(/^\*Sep .*\*$/gm), ['*Sep 1, 1:07 AM*', '*Sep 1, 1:49 AM*']);
     });
-    await check('All, None and Back', async () => {
+    await check('All, None, Invert and Back', async () => {
       await popup.click('#export');
       await until(() => popup.shown('picker'), 'the list');
       await popup.click('#pick-all');
       assert.equal(await popup.eval(`document.getElementById('picked').textContent`), '60 of 60 chosen');
       await popup.click('#pick-none');
       assert.equal(await rows('.filter(({ checked }) => checked).length'), 0);
+      await rows('[2].click()');
+      await popup.click('#pick-invert');
+      assert.equal(await popup.eval(`document.getElementById('picked').textContent`), '59 of 60 chosen');
+      assert.equal(await rows('[2].checked'), false);
+      await popup.click('#pick-all');
+      await popup.click('#pick-invert');
+      assert.equal(await popup.eval(`document.getElementById('export-picked').disabled`), true, 'nothing is chosen');
       await popup.click('#back');
       await until(() => popup.shown('options'), 'the options');
     });
