@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Ask a question or talk about an idea
+    url: https://github.com/sherman-yang/chat-exporter-for-muse/discussions
+    about: Questions about how to use it, and what others think.
   - name: Read the questions and answers
     url: https://github.com/sherman-yang/chat-exporter-for-muse#questions
     about: Formats, long chats, privacy and what is not supported.
