@@ -17,6 +17,7 @@ export function fileName({ title, date }, extension) {
 
 export const pictureNote = (alt) => (alt ? `Picture: ${alt}` : 'Picture');
 export const missingPictureNote = (alt) => (alt ? `Picture that could not be read: ${alt}` : 'Picture that could not be read');
+export const pictureBytes = ({ data }) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 export const EMPTY_NOTE = 'Muse showed nothing for this message';
 
 // Things that a complete export still can't show. They are marked in the file too.

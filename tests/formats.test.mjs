@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { fileName, subtitle } from '../extension/formats/common.js';
 import { toDocx } from '../extension/formats/docx.js';
-import { toMarkdown } from '../extension/formats/markdown.js';
+import { markdownWithPictures, toMarkdown } from '../extension/formats/markdown.js';
 import { styled, toOmml } from '../extension/formats/mathml.js';
 import { zip } from '../extension/formats/zip.js';
 
@@ -171,6 +171,29 @@ function unzip(data) {
   }
   return files;
 }
+
+test('Markdown with pictures: one file for each picture, notes for the others', () => {
+  const img = (image, alt, more) => ({ t: 'img', image, alt, width: 10, ...more });
+  const pictures = new Map([[7, { mime: 'image/png', data: btoa('png') }], [9, { mime: 'image/jpeg', data: btoa('jpeg') }]]);
+  const blocks = [
+    p(img(7, 'A [1]\n\nB')),
+    p(img(null, 'Lost')),
+    p(img(9, '', { a: 'https://e.com/' })),
+    { t: 'card', lines: ['Card'], href: null, images: [img(7, 'Again')] },
+    p('![x](https://e.com/spy.png)'),
+  ];
+  const result = markdownWithPictures(chat(blocks, { pictures }));
+  assert.deepEqual(result.pictures.map(([name, bytes]) => [name, Buffer.from(bytes).toString()]), [['images/1.png', 'png'], ['images/2.jpg', 'jpeg']]);
+  const lines = result.text.split('## Muse\n\n')[1].trimEnd().split('\n\n');
+  assert.deepEqual(lines, [
+    '![A \\[1\\] B](images/1.png)',
+    '*[Picture that could not be read: Lost]*',
+    '[![](images/2.jpg)](https://e.com/)',
+    '> **Card**\\\n> ![Again](images/1.png)',
+    '!\\[x\\](https://e.com/spy.png)',
+  ]);
+  assert.equal(toMarkdown(chat(blocks, { pictures })).includes('images/'), false);
+});
 
 test('ZIP files can be read, with Chinese names and binary content', async () => {
   const bytes = Uint8Array.from({ length: 5000 }, (_, i) => i % 256);

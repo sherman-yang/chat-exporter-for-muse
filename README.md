@@ -12,7 +12,7 @@
 
 ## Features
 
-- **Four ways out:** PDF, a real Word file (`.docx`), a Markdown file, or Markdown on the clipboard.
+- **Four ways out:** PDF, a real Word file (`.docx`), a Markdown file with or without pictures, or Markdown on the clipboard.
 - **Checks for gaps:** the extension compares the messages on the page with the ones it has read. If one can't be read, it says so and saves nothing. It waits for slow connections, and warns you if the oldest messages may be missing.
 - **Continue in another AI:** copy the whole chat as Markdown and paste it there. Each message says whether it is from you or from Muse.
 - **Your choice of messages:** the whole chat, only yours, only Muse's answers, or single messages.
@@ -26,7 +26,7 @@
 | --- | --- | --- | --- |
 | Tables, lists, headings, code | Yes | Yes | Yes |
 | Formulas | As in print | Word formulas that you can edit | LaTeX between `$` signs |
-| Pictures | Yes | Yes | A note with the description |
+| Pictures | Yes | Yes | In a ZIP file with an `images` folder, or a note with the description |
 | Page numbers | Yes | Yes | No |
 
 ## Requirements
@@ -60,9 +60,11 @@ Did it work? [A star](https://github.com/sherman-yang/chat-exporter-for-muse) he
 
 ### Good to know
 
-- Keep the Muse tab in front while the chat is read. If you go to another tab, the reading pauses until you come back.
-- You can close the popup while the chat is read. Open it again to see how far it is. If the chat has been read meanwhile, click the button once more to get the file. If something went wrong, the popup tells you what.
+- Stay in the chat while it is read. If you open another chat in the same tab, the export stops and nothing is saved. If you go to another tab, the reading pauses until you come back.
+- You can close the popup while the chat is read. The icon shows how far it is: a percentage, **II** for a pause, **✓** when the chat is ready and **!** if the export has stopped. Pin the icon to the toolbar to see it. If the chat has been read meanwhile, click the button once more to get the file. If something went wrong, the popup tells you what.
+- After each export, the popup goes back to PDF, all messages and pictures included.
 - A long chat takes time, because muse.ai loads its older messages in batches. A second export of the same, unchanged chat starts at once, unless something was missing in the first one. Then the chat is read again.
+- For Markdown, **Include pictures** saves a ZIP file with the text and an `images` folder. Unzip it and keep both together, so that the text finds its pictures. Without the tick, or if the chosen messages have no pictures, you get a single `.md` file. **Copy** always has descriptions instead of pictures.
 - To choose many messages in the list, click the first one, then the last one while you hold Shift. **Invert** swaps the ticked and the other messages.
 - Muse's time labels stand between groups of messages. They are copied as Muse shows them, so today's labels may have no date. The top of every export has the date and time.
 
@@ -74,7 +76,7 @@ Did it work? [A star](https://github.com/sherman-yang/chat-exporter-for-muse) he
 4. It tries again for messages that weren't drawn in time, then compares the IDs of all messages in the chat with the ones it has read. If Muse is still writing its answer, it saves nothing and tells you.
 5. Every export has an ID. If an answer between the popup and the page gets lost, the popup asks again for up to 10 seconds, and the page never reads the chat twice for the same ID.
 6. Most pictures come from Meta's picture servers, and Chrome doesn't let a page copy them from the screen. So the extension loads each of them once more in a way that allows copying. It waits up to 15 seconds and then tries a second time.
-7. It creates the file on your computer. The Word file and its ZIP container are written by the extension's own code, without other libraries.
+7. It creates the file on your computer. Word and ZIP files are written by the extension's own code, without other libraries.
 
 ## Privacy and security
 
@@ -84,7 +86,7 @@ See also the [privacy policy](PRIVACY.md).
 - The extension reads a chat only when you export it, and sends it nowhere.
 - To copy a picture, it may load it again from the address where muse.ai gets it, without cookies.
 - It never sends, edits or deletes anything in Muse.
-- It saves only your agreement and your last choice of format and messages.
+- In Chrome, it saves only your agreement.
 
 | Permission | Used for |
 | --- | --- |
@@ -109,6 +111,7 @@ The extension is plain JavaScript without a build step.
 | --- | --- |
 | `extension/capture.js` | Scrolls through the chat and reads it. Runs in the muse.ai tab |
 | `extension/formats/` | Turns the messages into Markdown, Word and the print page |
+| `extension/background.js` | Shows the progress on the icon |
 | `extension/chat.js`, `extension/links.js` | Questions to the muse.ai tab, and where the links lead |
 | `extension/popup.*`, `extension/print.*` | The popup and the print page |
 | `tests/` | Tests, and a stand-in for muse.ai with made-up chats |
@@ -161,7 +164,7 @@ Open the chat and export all messages, for example as a Word or Markdown file. T
 
 ### How do I transfer a Muse chat to another AI and continue there?
 
-Choose "Copy" and paste the text into the other AI, or attach the Markdown file. The headings "You" and "Muse" show who wrote what. Tell the other AI in one sentence what to do with it. If the chat is too long for it, choose only the messages that matter. Pictures are only described in Markdown; use PDF or Word if the other AI reads such files.
+Choose "Copy" and paste the text into the other AI, or attach the Markdown file. The headings "You" and "Muse" show who wrote what. Tell the other AI in one sentence what to do with it. If the chat is too long for it, choose only the messages that matter. Copied text only describes the pictures. If they matter, attach a PDF or Word file, if the other AI reads such files, or the pictures from the Markdown ZIP file.
 
 ### Why does printing the page miss parts of a long chat?
 
@@ -169,7 +172,7 @@ muse.ai draws only the messages near the visible area and loads older ones when 
 
 ### Can I export only some messages?
 
-Yes. Choose "Only my messages" or "Only Muse's answers", or "Choose messages" and tick the ones you want. Hold Shift to tick a whole range.
+Yes. Choose "Only mine" or "Only Muse's", or "Choose" and tick the ones you want. Hold Shift to tick a whole range.
 
 ### Are my chats sent anywhere?
 

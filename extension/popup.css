@@ -104,61 +104,66 @@ legend {
   font-weight: 600;
 }
 
-.formats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.formats label,
-.choices label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.formats label {
-  border-radius: 12px;
-}
-
-.formats span {
-  display: grid;
-}
-
-.formats b {
-  font-weight: 600;
-}
-
 .choices {
+  display: grid;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
+  background: var(--surface);
+}
+
+.formats {
+  grid-template-columns: 1fr 1fr 1.5fr 1fr;
+}
+
+.senders {
+  grid-template-columns: 0.62fr 1.1fr 1.25fr 0.95fr;
 }
 
 .choices label {
-  border-width: 0;
+  position: relative;
+  padding: 8px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .choices label + label {
-  border-top-width: 1px;
+  border-left: 1px solid var(--line);
 }
 
-label:hover {
+.choices input {
+  position: absolute;
+  opacity: 0;
+}
+
+#with-pictures {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  padding: 0 13px;
+  cursor: pointer;
+}
+
+.choices label:hover,
+#messages label:hover {
   background: var(--hover);
 }
 
-.formats label:has(:checked) {
-  border-color: var(--accent);
-  background: var(--selected);
+.choices label:has(:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
-.choices label:has(:checked) {
-  background: var(--selected);
+@media (forced-colors: active) {
+  .choices label:has(:checked) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }
 
 input {
@@ -216,9 +221,15 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-.choices label:has(input:focus-visible),
 #messages label:has(input:focus-visible) {
   outline-offset: -2px;
+}
+
+/* Inside the chosen part, which has the color of the usual outline. */
+.choices label:has(input:focus-visible) {
+  border-radius: 12px;
+  outline-color: var(--on-accent);
+  outline-offset: -5px;
 }
 
 input:focus-visible {

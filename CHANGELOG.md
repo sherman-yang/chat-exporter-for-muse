@@ -2,6 +2,14 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.1.0
+
+- New option for Markdown: "Include pictures" saves a ZIP file with the text and its pictures. Untick it to get a single `.md` file with descriptions
+- The popup is much smaller. Format and messages take one row each
+- The icon shows the progress of an export, so you can close the popup meanwhile
+- After each export, the popup goes back to PDF and all messages
+- While a chat is read, the popup asks you to stay in it
+
 ## 1.0.1
 
 - Pictures appear in PDF and Word files. Before, most of them were only marked as unreadable

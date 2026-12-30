@@ -10,7 +10,7 @@ muse.ai carga los mensajes antiguos por partes y solo dibuja los que están cerc
 QUÉ OBTIENES
 - Word (.docx) con tablas reales y fórmulas editables
 - PDF desde la ventana de impresión, con números de página
-- Markdown en un archivo o en el portapapeles, con fórmulas en LaTeX
+- Markdown en un archivo o en el portapapeles, con fórmulas en LaTeX. El archivo puede guardarse con sus imágenes, en un ZIP
 - Todo, solo lo tuyo, solo las respuestas o lo que marques
 - Listas, títulos, código, enlaces, imágenes y horas
 - Chino, japonés, coreano, árabe y otras escrituras, también en el PDF

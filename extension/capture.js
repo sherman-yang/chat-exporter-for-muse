@@ -673,11 +673,12 @@
   // popup asks again, it gets the running or finished export instead of a second one.
   const started = new Set();
 
-  function start(id) {
+  function start(id, choices) {
     if (started.has(id) || isRunning()) return { id: job.id };
     started.add(id);
-    const current = { id, status: 'loading', found: 0, read: 0 };
+    const current = { id, choices, status: 'loading', found: 0, read: 0 };
     job = current;
+    const timer = setInterval(report, 500);
     readChat(current).then(
       (result) => Object.assign(current, { status: 'done', result }),
       (error) => {
@@ -688,7 +689,10 @@
           Object.assign(current, { status: 'failed', error: message });
         }
       },
-    );
+    ).then(() => {
+      clearInterval(timer);
+      report();
+    });
     return { id };
   }
 
@@ -702,13 +706,35 @@
     }
   }
 
+  // ---- progress on the icon ----------------------------------------------------------
+
+  // Null when there is nothing to show, also after the popup has told how the export ended.
+  function progress() {
+    const { status, found, read, waiting, seen } = state();
+    if (seen || ['idle', 'cancelled'].includes(status)) return null;
+    if (waiting) return { status: 'paused' };
+    return status === 'reading' && found ? { status, percent: Math.min(99, Math.floor((100 * read) / found)) } : { status };
+  }
+
+  let reported = 'null';
+  function report() {
+    const now = progress();
+    if (JSON.stringify(now) === reported) return;
+    reported = JSON.stringify(now);
+    try {
+      chrome.runtime.sendMessage({ type: 'progress', progress: now }).catch(() => {});
+    } catch {
+      // The extension was updated or removed since this page was loaded.
+    }
+  }
+
   // ---- answers to the popup and the print page -------------------------------------
 
   function state() {
     if (job.status === 'done' && !isCurrent(job.result)) job = { status: 'idle' };
-    const { id, status, found, read, waiting, error, seen, result } = job;
+    const { id, choices, status, found, read, waiting, error, seen, result } = job;
     return {
-      id, status, found, read, waiting, error, seen,
+      id, choices, status, found, read, waiting, error, seen,
       title: result?.title ?? chatName(),
       hasChat: document.querySelector(MESSAGE) !== null,
       unreadable: result?.unreadable,
@@ -785,7 +811,8 @@
 
   const answers = {
     state,
-    start: ({ id }) => start(id),
+    progress,
+    start: ({ id, choices }) => start(id, choices),
     cancel: ({ id }) => cancel(id),
     // The popup has shown how this export ended.
     seen: ({ id }) => void (job.id === id && (job.seen = true)),
@@ -794,6 +821,8 @@
     part: ({ index }) => part(index),
   };
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (sender.id === chrome.runtime.id && Object.hasOwn(answers, message.type)) respond(answers[message.type](message) ?? null);
+    if (sender.id !== chrome.runtime.id || !Object.hasOwn(answers, message.type)) return;
+    respond(answers[message.type](message) ?? null);
+    report();
   });
 })();

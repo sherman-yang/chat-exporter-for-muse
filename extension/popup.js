@@ -1,7 +1,8 @@
 import { ask, fetchChat } from './chat.js';
 import { fileName, gaps, UNSURE } from './formats/common.js';
 import { toDocx } from './formats/docx.js';
-import { toMarkdown } from './formats/markdown.js';
+import { markdownWithPictures, toMarkdown } from './formats/markdown.js';
+import { zip } from './formats/zip.js';
 import { linksFor } from './links.js';
 
 const $ = (id) => document.getElementById(id);
@@ -33,20 +34,22 @@ function fail(message) {
   $('error').hidden = !message;
 }
 
-// The last choices, kept in the storage of this extension.
-function restore() {
-  const saved = JSON.parse(localStorage.getItem('choices') ?? '{}');
-  for (const name of ['format', 'messages']) {
-    const input = [...document.getElementsByName(name)].find(({ value }) => value === saved[name]);
-    if (input) input.checked = true;
-  }
+const choices = () => ({ format: chosen('format'), messages: chosen('messages'), pictures: $('pictures').checked });
+
+// The page keeps the choices of an export until it has ended, for when this window is closed
+// meanwhile. Every other export starts with the defaults.
+function restore({ format, messages, pictures }) {
+  document.querySelector(`[name="format"][value="${format}"]`).checked = true;
+  document.querySelector(`[name="messages"][value="${messages}"]`).checked = true;
+  $('pictures').checked = pictures;
+  update();
 }
 
 function update() {
   const picking = chosen('messages') === 'pick';
   $('export').textContent = picking ? 'Show messages' : BUTTONS[chosen('format')];
   $('export-picked').textContent = BUTTONS[chosen('format')];
-  localStorage.setItem('choices', JSON.stringify({ format: chosen('format'), messages: chosen('messages') }));
+  $('with-pictures').hidden = chosen('format') !== 'md';
 }
 
 async function ready(message) {
@@ -91,6 +94,8 @@ function save(content, type, name) {
 async function saved(message, exported) {
   await ready(`${message} ${gaps(exported)}`.trim());
   if (exported.unsure) fail(UNSURE);
+  $('options').reset();
+  update();
 }
 
 async function exportMessages(ids) {
@@ -108,6 +113,13 @@ async function exportMessages(ids) {
     const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     save(await toDocx(chat, LETTER.test(navigator.language) ? 'letter' : 'a4'), type, fileName(chat, 'docx'));
     return saved(`Saved ${plural(ids.length, 'message')} as Word file.`, exported);
+  }
+  if (format === 'md' && $('pictures').checked) {
+    const { text, pictures } = markdownWithPictures(chat);
+    if (pictures.length > 0) {
+      save(await zip([[fileName(chat, 'md'), text], ...pictures], chat.date), 'application/zip', fileName(chat, 'zip'));
+      return saved(`Saved ${plural(ids.length, 'message')} and ${plural(pictures.length, 'picture')} as ZIP file.`, exported);
+    }
   }
   const text = toMarkdown(chat);
   if (format === 'md') {
@@ -188,7 +200,7 @@ $('options').addEventListener('submit', (event) => {
     // Read already, and nothing has changed. After an export with gaps, a new try may bring more.
     const hasGaps = state.unsure || state.unreadable || state.empty;
     if (state.status === 'done' && !(hasGaps && state.seen)) return finish(state);
-    const { id } = await askPage('start', { id: crypto.randomUUID() });
+    const { id } = await askPage('start', { id: crypto.randomUUID(), choices: choices() });
     return finish(await follow(id));
   });
 });
@@ -222,7 +234,6 @@ for (const [id, change] of [['pick-all', () => true], ['pick-none', () => false]
 
 // Reads nothing before the user has agreed, not even the address of the tab.
 async function open() {
-  restore();
   update();
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const host = tab?.url ? new URL(tab.url).hostname : '';
@@ -233,7 +244,8 @@ async function open() {
   }
   await attempt(async () => {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['capture.js'] });
-    const { id, status, seen } = await askPage('state');
+    const { id, choices: earlier, status, seen } = await askPage('state');
+    if (earlier && !seen && status !== 'cancelled') restore(earlier);
     // This window was closed while the chat was being read. Continue where it was, or tell
     // what has happened since.
     if (['loading', 'reading', 'pictures'].includes(status) || (status === 'failed' && !seen)) return finish(await follow(id));

@@ -20,7 +20,7 @@
         <li>The messages, pictures and times of the chat that you export, and its name</li>
         <li>The address of the open tab, to see whether it is muse.ai</li>
       </ul>
-      <p>It uses them only to make your file, on this computer. Nothing is sent to the developer or anyone else. Your last choices are remembered in Chrome.</p>
+      <p>It uses them only to make your file, on this computer. Nothing is sent to the developer or anyone else. Only your agreement is remembered in Chrome.</p>
       <button id="agree" class="primary" type="button">Agree and continue</button>
       <button id="decline" class="secondary" type="button">Not now</button>
       <p class="note">
@@ -31,27 +31,28 @@
     <form id="options" hidden>
       <fieldset>
         <legend>Format</legend>
-        <div class="formats">
-          <label><input type="radio" name="format" value="pdf" checked /><span><b>PDF</b><small>Print window</small></span></label>
-          <label><input type="radio" name="format" value="docx" /><span><b>Word</b><small>.docx file</small></span></label>
-          <label><input type="radio" name="format" value="md" /><span><b>Markdown</b><small>.md file</small></span></label>
-          <label><input type="radio" name="format" value="copy" /><span><b>Copy</b><small>As Markdown</small></span></label>
+        <div class="choices formats">
+          <label><input type="radio" name="format" value="pdf" checked /><span>PDF</span></label>
+          <label><input type="radio" name="format" value="docx" /><span>Word</span></label>
+          <label><input type="radio" name="format" value="md" /><span>Markdown</span></label>
+          <label><input type="radio" name="format" value="copy" /><span>Copy</span></label>
         </div>
+        <label id="with-pictures" hidden><input type="checkbox" id="pictures" checked /><span>Include pictures <small>(saves a ZIP file)</small></span></label>
       </fieldset>
       <fieldset>
         <legend>Messages</legend>
-        <div class="choices">
-          <label><input type="radio" name="messages" value="all" checked /><span>All messages</span></label>
-          <label><input type="radio" name="messages" value="user" /><span>Only my messages</span></label>
-          <label><input type="radio" name="messages" value="assistant" /><span>Only Muse’s answers</span></label>
-          <label><input type="radio" name="messages" value="pick" /><span>Choose messages</span></label>
+        <div class="choices senders">
+          <label><input type="radio" name="messages" value="all" checked /><span>All</span></label>
+          <label><input type="radio" name="messages" value="user" /><span>Only mine</span></label>
+          <label><input type="radio" name="messages" value="assistant" /><span>Only Muse’s</span></label>
+          <label><input type="radio" name="messages" value="pick" /><span>Choose</span></label>
         </div>
       </fieldset>
       <button id="export" class="primary" type="submit">Export</button>
     </form>
     <section id="progress" aria-label="Progress" hidden>
       <progress id="bar"></progress>
-      <p id="hint">Keep the Muse tab in front. The chat scrolls while it is read.</p>
+      <p id="hint"><b>Stay in this chat until the export is finished.</b> Opening another chat in this tab stops it, and going to another tab pauses it.</p>
       <button id="cancel" class="secondary" type="button">Cancel</button>
     </section>
     <form id="picker" hidden>

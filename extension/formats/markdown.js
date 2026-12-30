@@ -1,5 +1,5 @@
 // Turns an export into GitHub-flavored Markdown.
-import { EMPTY_NOTE, SPEAKERS, missingPictureNote, pictureNote, subtitle } from './common.js';
+import { EMPTY_NOTE, SPEAKERS, missingPictureNote, pictureBytes, pictureNote, subtitle } from './common.js';
 
 const isBlank = (char) => !char || /\s/.test(char);
 const isPunctuation = (char) => Boolean(char) && /[\p{P}\p{S}]/u.test(char);
@@ -120,7 +120,12 @@ function inline(parts, options, before = '', after = '') {
   return parts
     .map((part) => {
       if (part.t === 'br') return options.inTable || options.oneLine ? '<br>' : '\\\n';
-      if (part.t === 'img') return `*[${escapeText((part.image === null ? missingPictureNote : pictureNote)(part.alt), { ...options, inLink: true })}]*`;
+      if (part.t === 'img') {
+        const describe = (text) => escapeText(text.replace(/\s+/g, ' '), { ...options, inLink: true });
+        const file = part.image === null ? null : options.pictureFile(part.image);
+        if (file) return `![${describe(part.alt ?? '')}](${file})`;
+        return `*[${describe((part.image === null ? missingPictureNote : pictureNote)(part.alt))}]*`;
+      }
       if (part.t === 'math') return math(part, options);
       if (part.x) return codeSpan(options.inTable ? part.s.replaceAll('|', '\\|') : part.s);
       return escapeText(part.s, options);
@@ -220,8 +225,9 @@ function convertBlocks(blocks, options, tight = false) {
   return out;
 }
 
-export function toMarkdown(chat) {
-  const options = { hasMath: JSON.stringify(chat.items).includes('"t":"math"') };
+// pictureFile gives the address of a picture, or null for its description.
+export function toMarkdown(chat, pictureFile = () => null) {
+  const options = { hasMath: JSON.stringify(chat.items).includes('"t":"math"'), pictureFile };
   const escapeAll = (text) => escapeText(text, options);
   const parts = [`# ${escapeAll(chat.title)}`, `*${escapeAll(subtitle(chat))}*`];
   for (const item of chat.items) {
@@ -229,4 +235,15 @@ export function toMarkdown(chat) {
     else parts.push(`## ${SPEAKERS[item.role] ?? item.role}`, convertBlocks(item.blocks, options));
   }
   return `${parts.join('\n\n')}\n`;
+}
+
+// Markdown that shows its pictures from files in the folder "images" next to it.
+export function markdownWithPictures(chat) {
+  const names = new Map();
+  const text = toMarkdown(chat, (image) => {
+    const picture = chat.pictures.get(image);
+    if (picture && !names.has(image)) names.set(image, `images/${names.size + 1}.${picture.mime === 'image/png' ? 'png' : 'jpg'}`);
+    return names.get(image) ?? null;
+  });
+  return { text, pictures: [...names].map(([image, name]) => [name, pictureBytes(chat.pictures.get(image))]) };
 }

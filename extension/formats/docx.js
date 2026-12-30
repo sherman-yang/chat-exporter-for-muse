@@ -1,5 +1,5 @@
 // Turns an export into a Word document (.docx).
-import { EMPTY_NOTE, SPEAKERS, missingPictureNote, pictureNote, subtitle } from './common.js';
+import { EMPTY_NOTE, SPEAKERS, missingPictureNote, pictureBytes, pictureNote, subtitle } from './common.js';
 import { toOmml } from './mathml.js';
 import { zip } from './zip.js';
 
@@ -145,8 +145,7 @@ class Writer {
     if (!picture) return this.run(`[${missingPictureNote(alt)}]`, { i: 1 });
     if (!this.media.has(image)) {
       const name = `picture${this.media.size + 1}.${picture.mime === 'image/png' ? 'png' : 'jpeg'}`;
-      const bytes = Uint8Array.from(atob(picture.data), (c) => c.charCodeAt(0));
-      this.media.set(image, { name, bytes, relation: this.relate('image', `media/${name}`) });
+      this.media.set(image, { name, bytes: pictureBytes(picture), relation: this.relate('image', `media/${name}`) });
     }
     this.drawings = (this.drawings ?? 0) + 1;
     const wanted = Math.min((shown || picture.width) * EMU_PER_PIXEL, available * EMU_PER_TWIP);

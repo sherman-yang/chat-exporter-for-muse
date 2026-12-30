@@ -64,6 +64,7 @@ Free of charge, visibility Public, all regions.
 > You need a muse.ai account with at least one chat.
 > 1. Open a chat on https://muse.ai in a normal tab.
 > 2. Click the extension icon, then "Agree and continue".
-> 3. Choose "Word" and "All messages", then "Save Word file". The chat scrolls while it is read, then the file is downloaded.
+> 3. Choose "Word" and "All", then "Save Word file". The chat scrolls while it is read, then the file is downloaded.
 > 4. Click the icon again, choose "PDF", then "Open print window". Choose "Save as PDF".
-> 5. "Choose messages" exports only the messages you tick.
+> 5. "Markdown" with "Include pictures" saves a ZIP file if the chat has pictures.
+> 6. "Choose" exports only the messages you tick.

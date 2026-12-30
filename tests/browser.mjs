@@ -76,8 +76,17 @@ export async function startBrowser({ profile, extension, port, downloads }) {
       buffer = buffer.subarray(end + 1);
       if (!message.id) {
         for (const listener of listeners) listener(message);
+        // A window that closes takes its answers with it.
+        if (message.method === 'Target.detachedFromTarget') {
+          for (const [number, { reject, method, sessionId }] of waiting) {
+            if (sessionId !== message.params.sessionId) continue;
+            waiting.delete(number);
+            reject(new Error(`${method}: the window was closed`));
+          }
+        }
         continue;
       }
+      if (!waiting.has(message.id)) continue;
       const { resolve, reject, method } = waiting.get(message.id);
       waiting.delete(message.id);
       if (message.error) reject(new Error(`${method}: ${message.error.message}`));
@@ -87,7 +96,7 @@ export async function startBrowser({ profile, extension, port, downloads }) {
   const call = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
       lastId += 1;
-      waiting.set(lastId, { resolve, reject, method });
+      waiting.set(lastId, { resolve, reject, method, sessionId });
       input.write(`${JSON.stringify({ id: lastId, method, params, sessionId })}\0`);
     });
 

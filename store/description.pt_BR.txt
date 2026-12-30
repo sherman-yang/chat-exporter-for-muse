@@ -10,7 +10,7 @@ O muse.ai carrega as mensagens antigas aos poucos e só desenha as que estão pe
 O QUE VOCÊ RECEBE
 - Word (.docx) com tabelas reais e fórmulas editáveis
 - PDF pela janela de impressão, com números de página
-- Markdown em arquivo ou na área de transferência, com fórmulas em LaTeX
+- Markdown em arquivo ou na área de transferência, com fórmulas em LaTeX. O arquivo pode ser salvo com as imagens, em um ZIP
 - Tudo, só o que é seu, só as respostas ou o que você marcar
 - Listas, títulos, código, links, imagens e horários
 - Chinês, japonês, coreano, árabe e outras escritas, também no PDF

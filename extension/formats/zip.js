@@ -1,4 +1,4 @@
-// Writes a ZIP file, the container of a Word document.
+// Writes a ZIP file, for Markdown with pictures and as the container of a Word document.
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n;

@@ -10,7 +10,7 @@ muse.ai charge les anciens messages par lots et n’affiche que ceux proches de 
 CE QUE VOUS OBTENEZ
 - Word (.docx) avec de vrais tableaux et des formules modifiables
 - PDF par la fenêtre d’impression, avec numéros de page
-- Markdown en fichier ou dans le presse-papiers, formules en LaTeX
+- Markdown en fichier ou dans le presse-papiers, formules en LaTeX. Le fichier peut être enregistré avec ses images, dans un ZIP
 - Tout, seulement vos textes, seulement les réponses, ou ce que vous cochez
 - Listes, titres, code, liens, images et heures
 - Chinois, japonais, coréen, arabe et autres écritures, aussi en PDF

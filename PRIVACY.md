@@ -13,7 +13,8 @@ The extension saves your own muse.ai chats as files on your computer. The develo
 | The messages, pictures and time labels of the chat that is open | To create the file that you ask for |
 | The name of that chat | For the title and the file name |
 | The address of the tab in front | To see whether it is a muse.ai page |
-| Your agreement, and your last choice of format and messages | To ask only once, and to suggest the same choice next time |
+| Your agreement | To ask only once |
+| Your choices in the popup, and how far an export is | To finish the export and show its progress on the icon, also when the popup is closed |
 
 Before the extension reads anything, it lists this data and asks you to agree. It reads a chat only after you click its icon and start an export. When you open the popup, it reads only the address of the tab and the name of the chat. It can't see any other tab or website, and it doesn't read your passwords or cookies.
 
@@ -22,7 +23,7 @@ Before the extension reads anything, it lists this data and asks you to agree. I
 - The chat is kept in the memory of the muse.ai tab until you reload or close the tab, and in the print page until you close it. The extension doesn't save it anywhere else.
 - The title of the print page is the name of the chat, because Chrome suggests it as the name of the PDF file. So after a PDF export, that name is in Chrome's history until you delete it there.
 - The file is saved where Chrome saves your downloads, or where you choose in the print window. With "Copy", the text is on your clipboard.
-- Your agreement and your last choice are saved in your Chrome profile and are deleted when you remove the extension.
+- Your agreement is saved in your Chrome profile and is deleted when you remove the extension. Your choices are not saved. They stay in the memory of the muse.ai tab, like the chat.
 
 ## Who the data is shared with
 
