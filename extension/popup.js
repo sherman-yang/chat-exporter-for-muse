@@ -13,6 +13,11 @@ const POLL_MS = 150;
 const CONSENT = '1'; // a new number asks again, needed when the extension handles other data
 // Countries that print on Letter paper. The others use A4.
 const LETTER = /-(US|CA|MX|PH|CL|CO|VE|CR|GT|PA|DO|PR|NI|SV)\b/i;
+const paper = () => (LETTER.test(navigator.language) ? 'letter' : 'a4');
+const buttonLabel = (format) => {
+  const label = BUTTONS[format];
+  return format === 'docx' ? `${label} (${paper() === 'letter' ? 'Letter' : 'A4'})` : label;
+};
 
 let tab;
 let running; // the ID of the export that is being read
@@ -48,9 +53,10 @@ function restore({ format, messages, pictures }) {
 
 function update() {
   const picking = chosen('messages') === 'pick';
-  $('export').textContent = picking ? 'Show messages' : BUTTONS[chosen('format')];
-  $('export-picked').textContent = BUTTONS[chosen('format')];
-  $('with-pictures').hidden = chosen('format') !== 'md';
+  const format = chosen('format');
+  $('export').textContent = picking ? 'Show messages' : buttonLabel(format);
+  $('export-picked').textContent = buttonLabel(format);
+  $('with-pictures').hidden = format !== 'md';
 }
 
 async function ready(message) {
@@ -118,7 +124,7 @@ async function exportMessages(ids) {
   const chat = await fetchChat(tab.id, exported.key, waiting);
   if (format === 'docx') {
     const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    save(await toDocx(chat, LETTER.test(navigator.language) ? 'letter' : 'a4'), type, fileName(chat, 'docx'));
+    save(await toDocx(chat, paper()), type, fileName(chat, 'docx'));
     return saved(`Saved ${plural(ids.length, 'message')} as Word file.`, exported);
   }
   if (format === 'md' && $('pictures').checked) {

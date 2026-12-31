@@ -110,6 +110,7 @@ const groups = {
   async 'all formats, 130 messages'({ check, chat, openPopup, newFile, attach, targets, scroll, call, keep }) {
     const page = await chat('messages=130');
     const popup = await openPopup(page);
+    let wordButton;
     await check('the popup shows its version and the name of the chat', async () => {
       const { version } = JSON.parse(fs.readFileSync(path.join(root, 'extension/manifest.json'), 'utf8'));
       assert.equal(await popup.eval(`document.querySelector('h1').innerText`), `Chat Exporter v${version}`);
@@ -120,6 +121,12 @@ const groups = {
       const offered = async (format) => (await popup.click(`[value="${format}"]`), popup.shown('with-pictures'));
       assert.deepEqual([await offered('pdf'), await offered('docx'), await offered('copy'), await offered('md')], [false, false, false, true]);
       assert.equal(await popup.eval(`document.getElementById('pictures').checked`), true);
+    });
+    await check('the Word button shows the paper size of the file', async () => {
+      await popup.click('[value="docx"]');
+      wordButton = await popup.eval(`document.getElementById('export').textContent`);
+      assert.match(wordButton, /^Save Word file \((A4|Letter)\)$/);
+      assert.equal(await popup.eval(`document.getElementById('export-picked').textContent`), wordButton);
     });
     await page.eval(`(document.querySelector('.scroller').scrollTop = -700)`);
     await check('Markdown has every message once, in order', async () => {
@@ -150,6 +157,8 @@ const groups = {
       assert.ok(Date.now() - started < 4000, 'an unchanged chat is not read again');
       const parts = unzip(file.path);
       const xml = parts['word/document.xml'].toString();
+      const [width, height] = wordButton.endsWith('(A4)') ? [11906, 16838] : [12240, 15840];
+      assert.ok(xml.includes(`<w:pgSz w:w="${width}" w:h="${height}"/>`), 'the file uses the paper size on the button');
       assert.deepEqual(unique(xml), expected(130));
       assert.ok(xml.includes('<m:oMathPara>') && xml.includes('<m:nary>') && xml.includes('<m:rad>'));
       assert.ok(xml.includes('<w:tbl>') && xml.includes('<w:tblHeader/>'));
