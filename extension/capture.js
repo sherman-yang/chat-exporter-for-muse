@@ -45,12 +45,14 @@
   const DRAW_MS = 4000; // how long a message in view may take to appear
   const RETRY_MS = 8000; // the same in the second try
   const QUIET_MS = 10000; // no older messages and no loading sign for this long: the start is reached
+  const FIRST_QUIET_MS = 20000; // the same if no older messages have come at all, because Muse may be slow to begin
   const STUCK_MS = 40000; // a loading sign without new messages for this long: Muse is stuck
   const SIGNLESS_MS = 3000; // so slow a batch should have shown a loading sign
   const MAX_PICTURE = 2000; // pixels on the longer side
   const PICTURE_MS = 15000; // how long one try to load a picture may take
   const PICTURE_TRIES = 2;
   const PICTURES_AT_ONCE = 4;
+  const WATCH_MS = 2000; // how often a chat that is ready is compared with the page
   const PART_SIZE = 8_000_000; // characters in one answer to the popup
   const ICON = 32; // pictures up to this size are decoration, such as website icons
   const CARD_ICON = 100;
@@ -503,13 +505,15 @@
     const pause = async (ms) => {
       let away = false;
       await sleep(ms);
-      while (document.hidden && current.status !== 'cancelled') {
+      while (document.hidden && current.status !== 'cancelled' && isAlive()) {
         away = true;
         current.waiting = true; // a page in the background isn't drawn
         await sleep(250);
       }
       current.waiting = false;
       if (current.status === 'cancelled') throw new Problem('');
+      // Two readings at once would disturb each other by scrolling.
+      if (!isAlive()) throw new Problem('The extension was updated while the chat was being read.');
       if (location.pathname !== page) throw new Problem('Another chat was opened while this one was being read. Nothing was saved.');
       if (!scroller.isConnected) throw new Problem('muse.ai reloaded the chat while it was being read. Nothing was saved. Please try again.');
       return away;
@@ -547,7 +551,8 @@
       let signs = 0; // loading signs since the last messages came
       let countAtSign = -1;
       let unsure = false;
-      while (Date.now() - active < Math.max(QUIET_MS, silence * 3)) {
+      let hasGrown = false;
+      while (Date.now() - active < Math.max(hasGrown ? QUIET_MS : FIRST_QUIET_MS, silence * 3)) {
         // A small move down and up again, because Muse reacts to scrolling.
         scroller.scrollTop = highest() + Math.min(200, -highest());
         const left = await pause(TICK_MS);
@@ -567,6 +572,7 @@
         if (count !== before) {
           // Without the sign, a slower batch could be missed.
           if (before > 0 && signs === 0 && Date.now() - arrived > SIGNLESS_MS) unsure = true;
+          if (before > 0) hasGrown = true;
           signs = 0;
           arrived = Date.now();
           current.found = count;
@@ -640,6 +646,7 @@
       for (const place of picturesIn(items)) if (!reader.pictures[place.image]?.data) place.image = null;
       if (new Set(found.map(({ id }) => id)).size !== found.length) throw new Problem('muse.ai lists a message twice, so the export may be wrong. Nothing was saved.');
       return {
+        page,
         title,
         unsure,
         items,
@@ -678,7 +685,7 @@
     started.add(id);
     const current = { id, choices, status: 'loading', found: 0, read: 0 };
     job = current;
-    const timer = setInterval(report, 500);
+    watch(500);
     readChat(current).then(
       (result) => Object.assign(current, { status: 'done', result }),
       (error) => {
@@ -690,8 +697,8 @@
         }
       },
     ).then(() => {
-      clearInterval(timer);
       report();
+      watch(WATCH_MS);
     });
     return { id };
   }
@@ -710,8 +717,9 @@
 
   // Null when there is nothing to show, also after the popup has told how the export ended.
   function progress() {
-    const { status, found, read, waiting, seen } = state();
-    if (seen || ['idle', 'cancelled'].includes(status)) return null;
+    const { status, found, read, waiting, seen, result } = job;
+    if (seen || ['idle', 'cancelled', 'changed'].includes(status)) return null;
+    if (status === 'done' && !isCurrent(result)) return null;
     if (waiting) return { status: 'paused' };
     return status === 'reading' && found ? { status, percent: Math.min(99, Math.floor((100 * read) / found)) } : { status };
   }
@@ -728,10 +736,23 @@
     }
   }
 
+  // Reports changes until there is nothing left to show.
+  let watcher;
+  function watch(ms) {
+    clearInterval(watcher);
+    watcher = setInterval(() => {
+      report();
+      if (reported === 'null' || !isAlive()) clearInterval(watcher);
+    }, ms);
+  }
+
   // ---- answers to the popup and the print page -------------------------------------
 
   function state() {
-    if (job.status === 'done' && !isCurrent(job.result)) job = { status: 'idle' };
+    if (job.status === 'done' && !isCurrent(job.result)) {
+      const { id, choices, seen, result: { page } } = job;
+      job = page === location.pathname ? { id, choices, seen, status: 'changed' } : { status: 'idle' };
+    }
     const { id, choices, status, found, read, waiting, error, seen, result } = job;
     return {
       id, choices, status, found, read, waiting, error, seen,
@@ -767,7 +788,9 @@
   }
 
   // Splits the chosen messages and their pictures, because Chrome limits the size of one answer.
-  function choose(ids) {
+  // The export is open again until its file is saved, also if the chat was read for an earlier one.
+  function choose(ids, choices) {
+    Object.assign(job, { choices, seen: false });
     const chosen = new Set(ids);
     const { items, pictures, title, unsure } = job.result;
     const pieces = [];
@@ -794,14 +817,15 @@
       parts.at(-1).push(piece);
       size += length;
     }
-    job.export = { title, unsure, ...gaps, total: items.filter(({ id }) => id).length, count: chosen.size, parts };
-    job.seen = true;
-    return { unsure, ...gaps };
+    const key = crypto.randomUUID();
+    job.export = { key, title, unsure, ...gaps, total: items.filter(({ id }) => id).length, count: chosen.size, parts };
+    return { id: job.id, key, unsure, ...gaps };
   }
 
-  function part(index) {
-    if (!job.export) return { error: 'The chat is no longer available. Export it again.' };
-    const { parts, ...rest } = job.export;
+  // The key makes sure that a print page never shows a later export.
+  function part(index, wanted) {
+    if (job.export?.key !== wanted) return { error: 'This export is no longer available. Export the chat again.' };
+    const { key, parts, ...rest } = job.export;
     return { ...rest, pieces: parts[index], more: index + 1 < parts.length };
   }
 
@@ -814,11 +838,11 @@
     progress,
     start: ({ id, choices }) => start(id, choices),
     cancel: ({ id }) => cancel(id),
-    // The popup has shown how this export ended.
+    // The file is saved, or the popup has told why there is none.
     seen: ({ id }) => void (job.id === id && (job.seen = true)),
     list: () => (job.result ? list() : null),
-    choose: ({ ids }) => (job.result ? choose(ids) : null),
-    part: ({ index }) => part(index),
+    choose: ({ ids, choices }) => (job.result ? choose(ids, choices) : null),
+    part: ({ index, key }) => part(index, key),
   };
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id || !Object.hasOwn(answers, message.type)) return;

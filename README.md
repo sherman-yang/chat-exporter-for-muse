@@ -13,7 +13,7 @@
 ## Features
 
 - **Four ways out:** PDF, a real Word file (`.docx`), a Markdown file with or without pictures, or Markdown on the clipboard.
-- **Checks for gaps:** the extension compares the messages on the page with the ones it has read. If one can't be read, it says so and saves nothing. It waits for slow connections, and warns you if the oldest messages may be missing.
+- **Checks for gaps:** the extension compares the messages on the page with the ones it has read. If one can't be read, it says so and saves nothing. It waits for slow connections, and warns you if something suggests that the oldest messages are missing.
 - **Continue in another AI:** copy the whole chat as Markdown and paste it there. Each message says whether it is from you or from Muse.
 - **Your choice of messages:** the whole chat, only yours, only Muse's answers, or single messages.
 - **Keeps the formatting:** tables, lists, headings, bold, links, dividers, code blocks, formulas, pictures and Muse's time labels.
@@ -47,7 +47,7 @@
 4. Pin the extension to the toolbar.
 5. Click the icon on muse.ai and agree to what the extension reads.
 
-To update, get the latest code and click the refresh button of the extension in `chrome://extensions`.
+To update, get the latest code and click the refresh button of the extension in `chrome://extensions`. The version you have is next to the title of the popup.
 
 ## Usage
 
@@ -61,8 +61,9 @@ Did it work? [A star](https://github.com/sherman-yang/chat-exporter-for-muse) he
 ### Good to know
 
 - Stay in the chat while it is read. If you open another chat in the same tab, the export stops and nothing is saved. If you go to another tab, the reading pauses until you come back.
-- You can close the popup while the chat is read. The icon shows how far it is: a percentage, **II** for a pause, **✓** when the chat is ready and **!** if the export has stopped. Pin the icon to the toolbar to see it. If the chat has been read meanwhile, click the button once more to get the file. If something went wrong, the popup tells you what.
+- You can close the popup while the chat is read. The icon shows how far it is: a percentage, **II** for a pause, **✓** when the chat is ready and **!** if the export has stopped. Pin the icon to the toolbar to see it. If the popup closes before the file is saved, open it in the Muse tab and click the button once more. It still has your choices. If new messages have come since the reading, the sign goes away, and the popup asks you to export again. If something went wrong, the popup tells you what.
 - After each export, the popup goes back to PDF, all messages and pictures included.
+- The print page shows only its own export. If you reload it after a newer export, it asks you to export the chat again.
 - A long chat takes time, because muse.ai loads its older messages in batches. A second export of the same, unchanged chat starts at once, unless something was missing in the first one. Then the chat is read again.
 - For Markdown, **Include pictures** saves a ZIP file with the text and an `images` folder. Unzip it and keep both together, so that the text finds its pictures. Without the tick, or if the chosen messages have no pictures, you get a single `.md` file. **Copy** always has descriptions instead of pictures.
 - To choose many messages in the list, click the first one, then the last one while you hold Shift. **Invert** swaps the ticked and the other messages.
@@ -71,7 +72,7 @@ Did it work? [A star](https://github.com/sherman-yang/chat-exporter-for-muse) he
 ## How it works
 
 1. After your click, Chrome gives the extension access to this one tab (`activeTab`). Before that it can't see any page.
-2. It scrolls to the top. While muse.ai shows its loading sign, it waits. The start is reached when there is no sign and no new message for at least 10 seconds.
+2. It scrolls to the top. While muse.ai shows its loading sign, it waits. The start is reached when there is no sign and no new message for at least 10 seconds, or 20 seconds if no older messages have come at all.
 3. It scrolls down once and reads each message when muse.ai draws it, because muse.ai draws only the messages near the visible part.
 4. It tries again for messages that weren't drawn in time, then compares the IDs of all messages in the chat with the ones it has read. If Muse is still writing its answer, it saves nothing and tells you.
 5. Every export has an ID. If an answer between the popup and the page gets lost, the popup asks again for up to 10 seconds, and the page never reads the chat twice for the same ID.
@@ -96,7 +97,7 @@ See also the [privacy policy](PRIVACY.md).
 ## Limitations
 
 - The extension relies on details of the muse.ai page that are not documented and can change at any time. If it no longer recognizes the page, it stops with a message instead of saving a wrong file.
-- muse.ai doesn't tell when the first message is reached. The extension relies on the loading sign of the page. If a sign brings no messages, or a slow batch comes without a sign, it warns you that the oldest messages may be missing. If muse.ai loads for 40 seconds and nothing arrives, it stops and saves nothing.
+- muse.ai doesn't tell when the first message is reached. The extension relies on the loading sign of the page. If a sign brings no messages, or a slow batch comes without a sign, it warns you that the oldest messages may be missing. If muse.ai is silent for longer than the waiting time above, the extension can't notice it. So look at the first message of an important export. If muse.ai loads for 40 seconds and nothing arrives, it stops and saves nothing.
 - If muse.ai can't show a picture or a card, the export marks its place, and the popup tells you.
 - Buttons, reactions, videos and sound are not exported. Videos and sound are marked with a note.
 - Cards, such as links and spaces, are exported as boxes with their text.

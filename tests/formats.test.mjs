@@ -1,6 +1,8 @@
 // The converters, with made-up messages. Run: node --test tests/*.test.mjs
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
@@ -31,6 +33,7 @@ test('title line and file name', () => {
   assert.equal(name('A/B: "C"?'), 'A B C 2026-12-27.md');
   assert.equal(name('..'), 'Muse chat 2026-12-27.md');
   assert.equal(name('行业 😀'.repeat(60)).length < 200, true);
+  assert.ok(Buffer.byteLength(name('😀'.repeat(80))) < 255, 'Linux counts bytes');
   assert.equal(name('x\u0000\ny'), 'x y 2026-12-27.md');
 });
 
@@ -200,6 +203,20 @@ test('ZIP files can be read, with Chinese names and binary content', async () =>
   const files = unzip(Buffer.from(await zip([['中文.txt', '内容'.repeat(1000)], ['b.bin', bytes]], new Date(2026, 0, 2))));
   assert.equal(files['中文.txt'].toString(), '内容'.repeat(1000));
   assert.deepEqual([...files['b.bin']], [...bytes]);
+});
+
+test('unzip keeps files with names that are not English', { skip: spawnSync('unzip', ['-v']).error && 'unzip is not installed' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chat-exporter-'));
+  try {
+    const file = path.join(dir, 'test.zip');
+    fs.writeFileSync(file, await zip([['测试 Gärten.md', 'text'], ['images/1.png', new Uint8Array(3)]], new Date(2026, 0, 2)));
+    execFileSync('unzip', ['-q', file, '-d', path.join(dir, 'out')], { stdio: 'pipe' });
+    const names = fs.readdirSync(path.join(dir, 'out')).map((name) => name.normalize('NFC'));
+    assert.deepEqual(names.sort(), ['images', '测试 Gärten.md']);
+    assert.equal(fs.readFileSync(path.join(dir, 'out', '测试 Gärten.md'), 'utf8'), 'text');
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
 });
 
 test('Word: unusual content stays valid', async () => {

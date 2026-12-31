@@ -5,7 +5,7 @@ TWO REASONS TO EXPORT
 - Transfer it: copy everything, paste it into another AI and continue there. You see who said what. Pictures become short notes
 
 WHY IT IS DIFFERENT
-muse.ai loads older messages in parts and draws only the ones near the visible area. This extension scrolls through everything, waits for slow parts and compares what it has read with the list on the page. If a message can't be read, nothing is saved and you are told. If the oldest ones may be missing, you get a warning.
+muse.ai loads older messages in parts and draws only the ones near the visible area. This extension scrolls through everything, waits for slow parts and compares what it has read with the list on the page. If a message can't be read, nothing is saved and you are told. If something suggests that the oldest ones are missing, you get a warning.
 
 WHAT YOU GET
 - Word (.docx) with real tables and editable formulas
@@ -18,7 +18,7 @@ WHAT YOU GET
 HOW TO START
 1. Open a conversation on muse.ai in a normal tab. The side panel is not supported.
 2. Click the icon, then choose a format and the messages.
-3. Keep that tab in front while it scrolls. Long conversations take a little time.
+3. Keep that tab in front while it scrolls, and don't open another chat in it. Long conversations take a little time.
 
 PRIVATE BY DESIGN
 It asks for your agreement first and works only in the tab where you click. Files are made on your computer. No server, no account, no tracking, no ads.

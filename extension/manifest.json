@@ -4,7 +4,7 @@
   "homepage_url": "https://github.com/sherman-yang/chat-exporter-for-muse",
   "name": "__MSG_name__",
   "short_name": "Chat Exporter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "__MSG_description__",
   "icons": {
     "16": "icons/16.png",

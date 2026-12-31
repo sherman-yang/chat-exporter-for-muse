@@ -5,7 +5,7 @@ DEUX RAISONS D’EXPORTER
 - La transférer : copiez tout, collez-le dans une autre IA et continuez là-bas. On voit qui a dit quoi. Les images deviennent de courtes notes
 
 CE QUI CHANGE
-muse.ai charge les anciens messages par lots et n’affiche que ceux proches de la partie visible. Cet outil fait tout défiler, attend les parties lentes et compare ce qu’il a lu à la liste de la page. Si un élément ne peut pas être lu, aucun fichier n’est créé et vous en êtes informé. Si les plus anciens risquent de manquer, un avertissement s’affiche.
+muse.ai charge les anciens messages par lots et n’affiche que ceux proches de la partie visible. Cet outil fait tout défiler, attend les parties lentes et compare ce qu’il a lu à la liste de la page. Si un élément ne peut pas être lu, aucun fichier n’est créé et vous en êtes informé. Si des signes montrent que les plus anciens manquent, un avertissement s’affiche.
 
 CE QUE VOUS OBTENEZ
 - Word (.docx) avec de vrais tableaux et des formules modifiables
@@ -18,7 +18,7 @@ CE QUE VOUS OBTENEZ
 POUR COMMENCER
 1. Ouvrez une conversation sur muse.ai dans un onglet normal. Le panneau latéral n’est pas pris en charge.
 2. Cliquez sur l’icône, puis choisissez le format et le contenu.
-3. Gardez cet onglet au premier plan pendant le défilement. Les longs échanges prennent un peu de temps.
+3. Gardez cet onglet au premier plan pendant le défilement et n’y ouvrez pas un autre chat. Les longs échanges prennent un peu de temps.
 
 CONFIDENTIALITÉ
 L’outil demande d’abord votre accord et n’agit que dans l’onglet où vous cliquez. Les fichiers sont créés sur votre ordinateur. Pas de serveur, pas de compte, pas de suivi, pas de publicité.

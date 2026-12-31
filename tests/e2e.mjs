@@ -110,7 +110,9 @@ const groups = {
   async 'all formats, 130 messages'({ check, chat, openPopup, newFile, attach, targets, scroll, call, keep }) {
     const page = await chat('messages=130');
     const popup = await openPopup(page);
-    await check('the popup shows the name of the chat', async () => {
+    await check('the popup shows its version and the name of the chat', async () => {
+      const { version } = JSON.parse(fs.readFileSync(path.join(root, 'extension/manifest.json'), 'utf8'));
+      assert.equal(await popup.eval(`document.querySelector('h1').innerText`), `Chat Exporter v${version}`);
       assert.equal(await popup.status(), 'Test chat 测试');
       assert.doesNotMatch(await popup.eval('document.body.innerText'), /Unofficial/);
     });
@@ -449,7 +451,7 @@ const groups = {
       await popup.pick('md');
       await sleep(500);
       await popup.close();
-      await sleep(28000);
+      await sleep(38000);
       const again = await openPopup(page);
       assert.match(await again.ends(), /^1 of 12 messages couldn’t be read, so nothing was saved/);
       await again.close();
@@ -465,7 +467,7 @@ const groups = {
       await popup.pick('md');
       await sleep(500);
       await popup.close();
-      await sleep(20000);
+      await sleep(30000);
       const again = await openPopup(page);
       assert.equal(await again.status(), 'The chat is ready to export.');
       const started = Date.now();
@@ -483,6 +485,155 @@ const groups = {
       const file = await newFile(() => popup.ends(80), '.md');
       assert.equal(file.text, 'Saved 130 messages as Markdown file.');
       assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
+    });
+  },
+
+  // Chrome closes the popup as soon as the user clicks somewhere else.
+  async 'the popup is closed while the file is made'({ check, chat, openPopup, files, newFile }) {
+    const page = await chat('messages=30&answers=text');
+    for (const format of ['docx', 'md']) {
+      await check(`the export is offered again, ${format}`, async () => {
+        const popup = await openPopup(page);
+        // The file can't be finished before the popup is closed.
+        await popup.eval(`(() => {
+          const send = chrome.tabs.sendMessage.bind(chrome.tabs);
+          chrome.tabs.sendMessage = (tab, message, options) => (message.type === 'part' ? new Promise(() => {}) : send(tab, message, options));
+          return true;
+        })()`);
+        const before = files().length;
+        await popup.pick(format, 'user');
+        await until(async () => (await popup.status()) === 'Creating the file…', 'the file to be made', 60);
+        await popup.close();
+        await sleep(500);
+        assert.equal(files().length, before, 'no file yet');
+        const again = await openPopup(page);
+        assert.equal(await again.status(), 'The chat is ready to export.');
+        assert.equal(await again.choices(), `${format} user`);
+        await again.go('#export');
+        const file = await newFile(() => again.ends(), `.${format}`);
+        assert.match(file.text, /^Saved 15 messages/);
+        await again.close();
+        const third = await openPopup(page);
+        assert.deepEqual([await third.status(), await third.choices()], ['Test chat 测试', DEFAULTS]);
+        await third.close();
+      });
+    }
+  },
+
+  async 'an old print page'({ check, chat, openPopup, newFile, attach, targets }) {
+    await check('it never shows a later export', async () => {
+      const page = await chat('messages=30&answers=text');
+      const popup = await openPopup(page);
+      await popup.pick('pdf');
+      const info = await until(async () => (await targets()).find(({ url, type }) => type === 'page' && url.includes('/print.html')), 'the print page', 40);
+      const print = await attach(info.targetId);
+      const ready = () => until(() => print.eval(`document.body.dataset.ready === 'true'`), 'the printable chat');
+      const count = async () => unique(await print.eval(`document.querySelector('main').textContent`)).length;
+      await ready();
+      assert.equal(await count(), 30);
+      await print.call('Page.reload');
+      await sleep(500);
+      await ready();
+      assert.equal(await count(), 30, 'the same export again');
+      const again = await openPopup(page);
+      assert.equal(await again.status(), 'Test chat 测试', 'the PDF export is finished');
+      await again.pick('md', 'user');
+      await newFile(() => again.ends(), '.md');
+      await print.call('Page.reload');
+      await until(async () => /^This export is no longer available/.test(await print.eval(`document.getElementById('status').textContent`)), 'the message');
+      assert.equal(await count(), 0);
+    });
+  },
+
+  async 'the extension is updated during an export'({ check, chat, openPopup, newFile, call, scroll }) {
+    await check('the old reading stops, and the next export is complete', async () => {
+      const page = await chat('messages=130&answers=text&delay=3000');
+      const popup = await openPopup(page);
+      await popup.pick('docx');
+      await sleep(1500);
+      await popup.close();
+      await call('Extensions.loadUnpacked', { path: path.join(root, 'extension') });
+      await sleep(1500);
+      const places = [];
+      for (let i = 0; i < 10; i++) places.push(await scroll(page)), await sleep(100);
+      assert.equal(new Set(places).size, 1, `it still scrolls: ${places}`);
+      const again = await openPopup(page);
+      await again.pick('md');
+      const file = await newFile(() => again.ends(60), '.md');
+      assert.equal(file.text, 'Saved 130 messages as Markdown file.');
+    });
+  },
+
+  async 'silent at first, without a sign'({ check, chat, openPopup, newFile }) {
+    await check('every message, with a warning', async () => {
+      const popup = await openPopup(await chat('messages=130&batch=100&answers=text&signless=1&delay=12000'));
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(90), '.md');
+      assert.match(file.text, /^muse\.ai may not have loaded the oldest messages/);
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
+    });
+  },
+
+  async 'silent at first, then a sign'({ check, chat, openPopup, newFile }) {
+    await check('every message', async () => {
+      const popup = await openPopup(await chat('messages=130&batch=100&answers=text&gap=12000&delay=1000'));
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(90), '.md');
+      assert.equal(file.text, 'Saved 130 messages as Markdown file.');
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
+    });
+  },
+
+  async 'the icon with other tabs'({ check, id, chat, open, openPopup }) {
+    const other = await open(`chrome-extension://${id}/print.html`);
+    const badge = () => other.eval('chrome.action.getBadgeText({})');
+    const shows = (pattern) => until(async () => pattern.test(await badge()), `${pattern} on the icon`, 60);
+    const freeze = (tab) => tab.call('Page.setWebLifecycleState', { state: 'frozen' });
+    const web = await open('https://example.com/');
+    await check('a frozen Muse tab doesn’t bring back an old sign', async () => {
+      const frozen = await chat('messages=12&answers=text');
+      await (await openPopup(frozen)).close();
+      const page = await chat('messages=12&answers=text');
+      const popup = await openPopup(page);
+      await popup.pick('docx');
+      await popup.close();
+      await freeze(frozen);
+      // Pages load all the time, so that some question is open when the export is finished.
+      for (let done = false; !done; done = (await badge()) === '✓') await web.call('Page.reload'), await sleep(200);
+      for (let i = 0; i < 25; i++) assert.equal(await badge(), '✓'), await sleep(100);
+      await page.close();
+      await shows(/^$/);
+      await frozen.close();
+    });
+    await check('a frozen export stays paused', async () => {
+      const page = await chat('messages=130&answers=text&delay=1500');
+      const popup = await openPopup(page);
+      await popup.pick('docx');
+      await popup.close();
+      await web.call('Page.bringToFront');
+      await shows(/^II$/);
+      await freeze(page);
+      await web.call('Page.reload');
+      await sleep(2500);
+      assert.equal(await badge(), 'II');
+      await page.close();
+      await shows(/^$/);
+    });
+    await check('new messages after the reading remove the sign, and the popup says so once', async () => {
+      const page = await chat('messages=12&answers=text');
+      let popup = await openPopup(page);
+      await popup.pick('docx', 'user');
+      await popup.close();
+      await shows(/^✓$/);
+      assert.match(await other.eval('chrome.action.getTitle({})'), /Go to the Muse tab/);
+      await page.eval('(addMessages(2), true)');
+      await shows(/^$/);
+      popup = await openPopup(page);
+      assert.deepEqual([await popup.status(), await popup.choices()], ['The chat has changed. Please export it again.', 'docx user']);
+      await popup.close();
+      popup = await openPopup(page);
+      assert.deepEqual([await popup.status(), await popup.choices()], ['Test chat 测试', DEFAULTS]);
+      await popup.close();
     });
   },
 
@@ -653,7 +804,7 @@ const only = process.argv[2];
 let failed = 0;
 
 // Each group has its own browser. Several run at the same time, the slowest groups first.
-const SLOW = ['very slow connection, 20', 'older messages that never', 'long chats', 'progress on the icon', 'comes late', '17 seconds', 'very slow connection, 10', 'slow connection', 'popup is closed', 'doubts', 'gaps', 'missing'];
+const SLOW = ['very slow connection, 20', 'silent at first', 'icon with other tabs', 'older messages that never', 'long chats', 'progress on the icon', 'comes late', '17 seconds', 'very slow connection, 10', 'slow connection', 'popup is closed', 'doubts', 'gaps', 'missing'];
 const rank = (name) => {
   const place = SLOW.findIndex((slow) => name.includes(slow));
   return place < 0 ? SLOW.length : place;

@@ -43,7 +43,8 @@ export async function zip(files, date) {
     const common = [[2, 20], [2, 0x800], [2, isText ? 8 : 0], [2, time], [2, day], [4, crc32(raw)], [4, packed.length], [4, raw.length], [2, nameBytes.length], [2, 0]];
     const header = record([[4, 0x04034b50], ...common]);
     body.push(header, nameBytes, packed);
-    directory.push(record([[4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]]), nameBytes);
+    // Made on Unix, as an ordinary file (0o100644). Otherwise some programs read the name in an old character set.
+    directory.push(record([[4, 0x02014b50], [2, 0x314], ...common, [2, 0], [2, 0], [2, 0], [4, 0o100644 * 0x10000], [4, offset]]), nameBytes);
     offset += header.length + nameBytes.length + packed.length;
   }
   const size = directory.reduce((sum, { length }) => sum + length, 0);

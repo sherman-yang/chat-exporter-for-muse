@@ -8,6 +8,7 @@ import { linksFor } from './links.js';
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['consent', 'options', 'progress', 'picker', 'copy-now'];
 const BUTTONS = { pdf: 'Open print window', docx: 'Save Word file', md: 'Save Markdown file', copy: 'Copy as Markdown' };
+const CHANGED = 'The chat has changed. Please export it again.';
 const POLL_MS = 150;
 const CONSENT = '1'; // a new number asks again, needed when the extension handles other data
 // Countries that print on Letter paper. The others use A4.
@@ -72,7 +73,7 @@ async function follow(id) {
       throw new Error(state.error);
     }
     if (stopped || state.status === 'cancelled') return null;
-    if (state.status === 'idle') throw new Error('The chat has changed. Please export it again.');
+    if (['idle', 'changed'].includes(state.status)) throw new Error(CHANGED);
     if (state.waiting) $('status').textContent = 'Paused. Go back to the Muse tab to continue.';
     else if (state.status === 'loading') $('status').textContent = `Loading older messages… ${state.found || ''}`;
     else if (state.status === 'pictures') $('status').textContent = 'Loading pictures…';
@@ -91,7 +92,13 @@ function save(content, type, name) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+// Only now is the export finished. If this window is closed earlier, the next one offers it again.
 async function saved(message, exported) {
+  await askPage('seen', { id: exported.id });
+  return told(message, exported);
+}
+
+async function told(message, exported) {
   await ready(`${message} ${gaps(exported)}`.trim());
   if (exported.unsure) fail(UNSURE);
   $('options').reset();
@@ -100,15 +107,15 @@ async function saved(message, exported) {
 
 async function exportMessages(ids) {
   if (ids.length === 0) throw new Error('There are no messages to export.');
-  const exported = await askPage('choose', { ids });
-  if (!exported) throw new Error('The chat has changed. Please export it again.');
+  const exported = await askPage('choose', { ids, choices: choices() });
+  if (!exported) throw new Error(CHANGED);
   const format = chosen('format');
   if (format === 'pdf') {
-    await chrome.tabs.create({ url: `print.html#${tab.id}`, index: tab.index + 1, windowId: tab.windowId });
-    return saved(`Print page opened with ${plural(ids.length, 'message')}.`, exported);
+    await chrome.tabs.create({ url: `print.html#${tab.id}/${exported.id}/${exported.key}`, index: tab.index + 1, windowId: tab.windowId });
+    return told(`Print page opened with ${plural(ids.length, 'message')}.`, exported);
   }
   $('status').textContent = 'Creating the file…';
-  const chat = await fetchChat(tab.id, waiting);
+  const chat = await fetchChat(tab.id, exported.key, waiting);
   if (format === 'docx') {
     const type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     save(await toDocx(chat, LETTER.test(navigator.language) ? 'letter' : 'a4'), type, fileName(chat, 'docx'));
@@ -167,7 +174,8 @@ let lastBox = null;
 
 async function finish(state) {
   if (!state) return ready('Cancelled. Nothing was saved.');
-  const { messages } = await askPage('list');
+  const { messages } = (await askPage('list')) ?? {};
+  if (!messages) throw new Error(CHANGED);
   const choice = chosen('messages');
   if (choice !== 'pick') return exportMessages(messages.filter(({ role }) => choice === 'all' || role === choice).map(({ id }) => id));
   $('status').textContent = state.title;
@@ -249,7 +257,9 @@ async function open() {
     // This window was closed while the chat was being read. Continue where it was, or tell
     // what has happened since.
     if (['loading', 'reading', 'pictures'].includes(status) || (status === 'failed' && !seen)) return finish(await follow(id));
-    return ready(status === 'done' && !seen ? 'The chat is ready to export.' : undefined);
+    if (seen) return ready();
+    if (status === 'changed') await askPage('seen', { id });
+    return ready({ done: 'The chat is ready to export.', changed: CHANGED }[status]);
   });
 }
 
@@ -261,6 +271,7 @@ $('agree').addEventListener('click', () => {
 });
 $('decline').addEventListener('click', () => window.close());
 
+$('version').textContent = `v${chrome.runtime.getManifest().version}`;
 for (const [id, address] of Object.entries(linksFor({ id: chrome.runtime.id, manifest: chrome.runtime.getManifest() }))) $(id).href = address;
 
 if (localStorage.getItem('consent') === CONSENT) open();

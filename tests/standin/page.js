@@ -119,6 +119,13 @@ window.recover = () => {
   }
 };
 
+// Muse writes on its own, for example when a task is done.
+window.addMessages = (count) => {
+  const more = makeMessages(all.length + count).slice(-count);
+  all.push(...more);
+  column.append(...more.flatMap(elementsOf));
+};
+
 // Opening another chat changes the address without a new page.
 window.openAnotherChat = () => {
   history.pushState(null, '', '/thread/another');

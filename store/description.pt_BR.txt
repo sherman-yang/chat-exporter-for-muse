@@ -5,7 +5,7 @@ DOIS MOTIVOS PARA EXPORTAR
 - Transferir: copie tudo, cole em outra IA e continue lá. Dá para ver quem disse o quê. As imagens viram notas curtas
 
 O QUE MUDA
-O muse.ai carrega as mensagens antigas aos poucos e só desenha as que estão perto da área visível. Esta ferramenta percorre tudo, espera as partes lentas e compara o que leu com a lista da página. Se algo não puder ser lido, nenhum arquivo é criado e você fica sabendo. Se as mais antigas puderem estar faltando, você recebe um aviso.
+O muse.ai carrega as mensagens antigas aos poucos e só desenha as que estão perto da área visível. Esta ferramenta percorre tudo, espera as partes lentas e compara o que leu com a lista da página. Se algo não puder ser lido, nenhum arquivo é criado e você fica sabendo. Se houver sinais de que faltam as mais antigas, você recebe um aviso.
 
 O QUE VOCÊ RECEBE
 - Word (.docx) com tabelas reais e fórmulas editáveis
@@ -18,7 +18,7 @@ O QUE VOCÊ RECEBE
 COMO COMEÇAR
 1. Abra uma conversa no muse.ai em uma aba normal. O painel lateral não é compatível.
 2. Clique no ícone e escolha o formato e o conteúdo.
-3. Deixe essa aba na frente durante a rolagem. Se houver muito conteúdo, demora um pouco.
+3. Deixe essa aba na frente durante a rolagem e não abra outro chat nela. Se houver muito conteúdo, demora um pouco.
 
 PRIVACIDADE
 Primeiro pede o seu consentimento e só funciona na aba em que você clica. Os arquivos são criados no seu computador. Sem servidor, sem conta, sem rastreamento e sem anúncios.

@@ -2,6 +2,19 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.2.0
+
+- The popup shows the version of the extension next to its title
+
+## 1.1.1
+
+- Waits 20 seconds instead of 10 if muse.ai is silent at first. Before, a very slow start could cut off the oldest messages without a warning
+- The Markdown ZIP can be unpacked with more programs if the chat name has letters such as 测 or ä. Very long names are shortened
+- If the popup closes while the file is being made, the export is offered again with the same choices
+- The icon always shows the newest state, and the sign goes away if new messages come after the reading
+- A print page never shows a later export
+- An update of the extension during an export no longer disturbs the next one
+
 ## 1.1.0
 
 - New option for Markdown: "Include pictures" saves a ZIP file with the text and its pictures. Untick it to get a single `.md` file with descriptions

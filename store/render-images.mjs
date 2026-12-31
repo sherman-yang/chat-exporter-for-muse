@@ -84,7 +84,7 @@ if (mode === 'pick') {
 );
 for (const page of ['popup.html', 'print.html']) {
   const file = path.join(work, 'app', page);
-  const extra = page === 'popup.html' ? '#messages { max-height: 300px; scrollbar-width: none }' : '#bar { display: none !important } main { margin: 0; padding: 40px 48px }';
+  const extra = page === 'popup.html' ? '#version { display: none } #messages { max-height: 300px; scrollbar-width: none }' : '#bar { display: none !important } main { margin: 0; padding: 40px 48px }';
   const style = `<style>body { font-family: ${FONT} } math { font-family: ${MATH_FONT} } ${extra}</style>`;
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('<script type="module"', `${style}<script src="stub.js"></script><script type="module"`));
 }

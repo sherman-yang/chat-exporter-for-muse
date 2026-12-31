@@ -14,13 +14,13 @@ export async function ask(tabId, type, details = {}, onWait = () => {}) {
   }
 }
 
-// Fetches the messages that were chosen for the export.
-export async function fetchChat(tabId, onWait) {
+// Fetches the messages that were chosen for the export with this key.
+export async function fetchChat(tabId, key, onWait) {
   const items = [];
   const pictures = new Map();
   let info;
   for (let index = 0; ; index++) {
-    const { pieces, more, error, ...rest } = await ask(tabId, 'part', { index }, onWait);
+    const { pieces, more, error, ...rest } = await ask(tabId, 'part', { index, key }, onWait);
     if (error) throw new Error(error);
     info = rest;
     for (const { item, number, picture } of pieces) {

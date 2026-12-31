@@ -9,10 +9,12 @@ export function subtitle({ count, total, date }) {
   return `Exported from muse.ai on ${day(date)} at ${two(date.getHours())}:${two(date.getMinutes())} · ${messages}`;
 }
 
-// A name that is allowed on macOS, Windows and Linux.
+// A name that is allowed on macOS, Windows and Linux, which count its length in different ways.
 export function fileName({ title, date }, extension) {
   const safe = title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
-  return `${[...safe].slice(0, 80).join('').trim() || 'Muse chat'} ${day(date)}.${extension}`;
+  const characters = [...safe].slice(0, 80);
+  while (new TextEncoder().encode(characters.join('')).length > 200) characters.pop();
+  return `${characters.join('').trim() || 'Muse chat'} ${day(date)}.${extension}`;
 }
 
 export const pictureNote = (alt) => (alt ? `Picture: ${alt}` : 'Picture');
