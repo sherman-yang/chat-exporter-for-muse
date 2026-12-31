@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) | **简体中文**
 
+## 1.3.0
+
+- Word 按钮会显示文件的纸张大小：Letter 或 A4。感谢 [Vishal Attri](https://github.com/Vishalattri2110)
+
 ## 1.2.0
 
 - 弹窗的标题旁会显示插件的版本号

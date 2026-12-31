@@ -157,7 +157,7 @@ Open the chat on muse.ai, click the icon of Chat Exporter for Muse, choose PDF a
 
 ### Can I save a Muse chat as a Word document?
 
-Yes. Chat Exporter for Muse creates a `.docx` file with real tables, lists, pictures and page numbers. Formulas become Word formulas that you can edit.
+Yes. Chat Exporter for Muse creates a `.docx` file with real tables, lists, pictures and page numbers. Formulas become Word formulas that you can edit. The pages are Letter or A4, and the button shows which.
 
 ### How do I back up a Muse chat?
 

@@ -157,7 +157,7 @@ store/package.sh
 
 ### 能把 Muse 对话保存为 Word 文档吗？
 
-可以。Chat Exporter for Muse 会生成 `.docx` 文件，里面是真正的表格、列表、图片和页码。公式会变成可以编辑的 Word 公式。
+可以。Chat Exporter for Muse 会生成 `.docx` 文件，里面是真正的表格、列表、图片和页码。公式会变成可以编辑的 Word 公式。页面是 Letter 或 A4，按钮上会显示是哪一种。
 
 ### 怎样备份 Muse 对话？
 

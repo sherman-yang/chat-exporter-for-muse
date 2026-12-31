@@ -2,6 +2,10 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.3.0
+
+- The Word button shows the paper size of the file, Letter or A4. Thanks to [Vishal Attri](https://github.com/Vishalattri2110)
+
 ## 1.2.0
 
 - The popup shows the version of the extension next to its title
