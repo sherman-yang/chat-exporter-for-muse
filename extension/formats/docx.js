@@ -1,5 +1,5 @@
 // Turns an export into a Word document (.docx).
-import { EMPTY_NOTE, SPEAKERS, missingPictureNote, pictureBytes, pictureNote, subtitle } from './common.js';
+import { EMPTY_NOTE, LOST_NOTES, SPEAKERS, directionOf, directionParts, missingPictureNote, pictureBytes, pictureNote, subtitle, wordsIn, xml } from './common.js';
 import { toOmml } from './mathml.js';
 import { zip } from './zip.js';
 
@@ -21,13 +21,6 @@ const NAMESPACES = [
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const RELATIONS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-// Word refuses a file with control characters or broken surrogate pairs.
-const xml = (text) =>
-  String(text)
-    .toWellFormed()
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
-    .replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
 // Chinese, Japanese and Korean share characters that each language draws differently.
 function eastAsian(text) {
   if (/[\u3040-\u30ff]/.test(text)) return { font: 'Yu Gothic', lang: 'ja-JP' };
@@ -35,10 +28,13 @@ function eastAsian(text) {
   return { font: 'Microsoft YaHei', lang: 'zh-CN' };
 }
 
+// Word has separate settings for Arabic and Hebrew letters.
+const forAllScripts = (run) => run.replace('<w:b/>', '<w:b/><w:bCs/>').replace(/<w:sz w:val="(\d+)"\/>/, '$&<w:szCs w:val="$1"/>');
+
 function styles({ font, lang }) {
   const fonts = (name) => `<w:rFonts w:ascii="${name}" w:hAnsi="${name}" w:eastAsia="${font}" w:cs="${name === 'Calibri' ? 'Arial' : name}"/>`;
   const style = (id, name, paragraph, run, { type = 'paragraph', base = 'Normal', next } = {}) =>
-    `<w:style w:type="${type}" w:styleId="${id}"${id === 'Normal' ? ' w:default="1"' : ''}><w:name w:val="${name}"/>${id === 'Normal' || type !== 'paragraph' ? '' : `<w:basedOn w:val="${base}"/>`}${next ? `<w:next w:val="${next}"/>` : ''}<w:qFormat/>${paragraph ? `<w:pPr>${paragraph}</w:pPr>` : ''}${run ? `<w:rPr>${run}</w:rPr>` : ''}</w:style>`;
+    `<w:style w:type="${type}" w:styleId="${id}"${id === 'Normal' ? ' w:default="1"' : ''}><w:name w:val="${name}"/>${id === 'Normal' || type !== 'paragraph' ? '' : `<w:basedOn w:val="${base}"/>`}${next ? `<w:next w:val="${next}"/>` : ''}<w:qFormat/>${paragraph ? `<w:pPr>${paragraph}</w:pPr>` : ''}${run ? `<w:rPr>${forAllScripts(run)}</w:rPr>` : ''}</w:style>`;
   const heading = (level, size) =>
     style(`Heading${level}`, `heading ${level}`, `<w:keepNext/><w:spacing w:before="200" w:after="80"/><w:outlineLvl w:val="${level - 1}"/>`, `<w:b/><w:color w:val="1F2A33"/><w:sz w:val="${size}"/>`, { next: 'Normal' });
   const side = (name, color, size = 6, space = 6) => `<w:${name} w:val="single" w:sz="${size}" w:space="${space}" w:color="${color}"/>`;
@@ -90,24 +86,31 @@ class Writer {
     return id;
   }
 
-  // place: { style, depth, item, width, align, compact }. item is the list item that the
+  // place: { style, depth, item, width, align, compact, rtl }. item is the list item that the
   // paragraph belongs to.
   paragraph(content, place) {
-    const { style, item, depth = 0, align } = place;
+    const { style, item, depth = 0, align, rtl } = place;
     // The order of these elements is fixed.
     const properties = [
       style && `<w:pStyle w:val="${style}"/>`,
       item?.numId && `<w:numPr><w:ilvl w:val="${item.depth}"/><w:numId w:val="${item.numId}"/></w:numPr>`,
+      rtl && '<w:bidi/>',
       (item || place.compact) && `<w:spacing w:after="${place.compact ? 0 : 60}"/>`,
       item && !item.numId ? `<w:ind w:left="${INDENT * (item.depth + 1)}"/>` : !item && depth > 0 && `<w:ind w:left="${INDENT * depth}"/>`,
-      align && align !== 'left' && `<w:jc w:val="${align}"/>`,
+      // In a paragraph from right to left, Word starts on the right by itself.
+      align && align !== 'left' && !(rtl && align === 'right') && `<w:jc w:val="${align}"/>`,
     ].filter(Boolean).join('');
     // Only the first paragraph of an item gets the bullet.
     if (item) item.numId = null;
     return `<w:p>${properties ? `<w:pPr>${properties}</w:pPr>` : ''}${content}</w:p>`;
   }
 
-  run(text, part = {}, link = false) {
+  run(text, part = {}, { link = false, rtl = false } = {}) {
+    if (part.x) return this.piece(text, part, link);
+    return directionParts(text, rtl).map(([piece, isRtl]) => this.piece(piece, part, link, isRtl)).join('');
+  }
+
+  piece(text, part, link, isRtl = false) {
     const properties = [
       part.x ? '<w:rStyle w:val="MuseInlineCode"/>' : link && '<w:rStyle w:val="Hyperlink"/>',
       part.b && '<w:b/><w:bCs/>',
@@ -115,6 +118,7 @@ class Writer {
       part.d && '<w:strike/>',
       part.u && '<w:u w:val="single"/>',
       (part.sup || part.sub) && `<w:vertAlign w:val="${part.sup ? 'superscript' : 'subscript'}"/>`,
+      isRtl && '<w:rtl/>',
     ].filter(Boolean).join('');
     const content = text
       .split(/(\t|\n)/)
@@ -134,8 +138,8 @@ class Writer {
         const group = [];
         while (parts[i]?.a === part.a) group.push(parts[i++]);
         i -= 1;
-        out += `<w:hyperlink r:id="${this.relate('hyperlink', part.a, true)}">${group.map((piece) => this.run(piece.s, piece, true)).join('')}</w:hyperlink>`;
-      } else out += this.run(part.s, part);
+        out += `<w:hyperlink r:id="${this.relate('hyperlink', part.a, true)}">${group.map((piece) => this.run(piece.s, piece, { link: true, rtl: place.rtl })).join('')}</w:hyperlink>`;
+      } else out += this.run(part.s, part, place);
     }
     return out;
   }
@@ -164,10 +168,12 @@ class Writer {
   block(block, place) {
     switch (block.t) {
       case 'p': {
+        place = withDirection(place, block.c);
         const only = block.c.length === 1 && block.c[0].t === 'math' && block.c[0].display && block.c[0].tree;
         return this.paragraph(only ? `<m:oMathPara>${toOmml(block.c[0].tree)}</m:oMathPara>` : this.inline(block.c, place), place);
       }
       case 'h':
+        place = withDirection(place, block.c);
         return this.paragraph(this.inline(block.c, place), { ...place, style: `Heading${Math.min(6, block.level + 2)}` });
       case 'hr':
         return this.paragraph('', { ...place, style: 'MuseRule', compact: false });
@@ -182,10 +188,13 @@ class Writer {
       case 'card': {
         const lines = block.lines.map((s, i) => [{ t: 'text', s, ...(i === 0 && { b: 1, ...(block.href && { a: block.href }) }) }]);
         const parts = [...lines, ...block.images.map((image) => [image])].flatMap((line, i) => (i > 0 ? [{ t: 'br' }, ...line] : line));
+        place = withDirection(place, [block]);
         return this.paragraph(this.inline(parts, place), { ...place, style: 'MuseCard' });
       }
       case 'empty':
         return this.paragraph(this.run(`[${EMPTY_NOTE}]`, { i: 1 }), place);
+      case 'lost':
+        return this.paragraph(this.run(`[${LOST_NOTES[block.what]}]`, { i: 1 }), place);
       default:
         throw new Error(`Unknown block: ${block.t}`);
     }
@@ -230,7 +239,7 @@ class Writer {
         const content = this.blocks(blocks, { align: cell.align, compact: true, width: width - 200 });
         // A cell has to end with a paragraph.
         const safe = !content || blocks.at(-1)?.t === 'table' ? `${content}<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>` : content;
-        return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${cell.span > 1 ? `<w:gridSpan w:val="${cell.span}"/>` : ''}${row.head ? '<w:shd w:val="clear" w:color="auto" w:fill="E6F0F2"/>' : ''}</w:tcPr>${safe}</w:tc>`;
+        return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${cell.span > 1 ? `<w:gridSpan w:val="${cell.span}"/>` : ''}${cell.merged ? '<w:vMerge/>' : cell.down ? '<w:vMerge w:val="restart"/>' : ''}${row.head ? '<w:shd w:val="clear" w:color="auto" w:fill="E6F0F2"/>' : ''}</w:tcPr>${safe}</w:tc>`;
       });
       const rest = columns - spans[i];
       if (rest > 0) cells.push(`<w:tc><w:tcPr><w:tcW w:w="${widths.slice(columns - rest).reduce((a, b) => a + b, 0)}" w:type="dxa"/>${rest > 1 ? `<w:gridSpan w:val="${rest}"/>` : ''}</w:tcPr><w:p/></w:tc>`);
@@ -241,6 +250,7 @@ class Writer {
   }
 }
 
+const withDirection = (place, list) => ({ ...place, rtl: directionOf(wordsIn(list)) === 'rtl' });
 const bold = (block) => (block.c ? { ...block, c: block.c.map((part) => (part.t === 'text' ? { ...part, b: 1 } : part)) } : block);
 
 // The width of the longest paragraph, where a Chinese character counts twice.
@@ -255,8 +265,9 @@ function lengthOf(blocks) {
 export async function toDocx(chat, paper = 'letter') {
   const size = PAPERS[paper];
   const writer = new Writer(chat, size);
+  const title = { rtl: directionOf(chat.title) === 'rtl' };
   const body = [
-    writer.paragraph(writer.run(chat.title), { style: 'Title' }),
+    writer.paragraph(writer.run(chat.title, {}, title), { ...title, style: 'Title' }),
     writer.paragraph(writer.run(subtitle(chat)), { style: 'Subtitle' }),
     ...chat.items.map((item) =>
       item.time

@@ -131,7 +131,7 @@ const artwork = (size) => `<div class="art">${icon}<div class="files"><b>PDF</b>
 const banner = 'body { display: flex; align-items: center; justify-content: center; background: linear-gradient(120deg, #b9e0e4, #e8f4ec) }';
 
 const images = {
-  'store/images/1-formats.png': [1280, 800, 1, screenshot('Keep your whole Muse chat, or take it to another AI', 'Export to PDF, Word or Markdown.', frame('popup.html#list', 340, 1.55))],
+  'store/images/1-formats.png': [1280, 800, 1, screenshot('Keep your whole Muse chat, or take it to another AI', 'PDF, Word or Markdown. Free, without ads or limits.', frame('popup.html#list', 340, 1.55))],
   'store/images/4-continue.png': [1280, 800, 1, screenshot('Continue in another AI', 'Copy the whole chat as Markdown and paste it there.', frame('popup.html#copy', 340, 1.55))],
   'store/images/3-choose.png': [1280, 800, 1, screenshot('Pick the messages you need', 'All, only yours, only the answers, or the ones you tick.', frame('popup.html#pick', 340, 1.45))],
   'store/images/2-result.png': [1280, 800, 1, screenshot('Tables and formulas stay intact', 'In Word, you can go on editing them.', frame('print.html#1', 540, 1.16)).replace('.text { width: 480px }', '.text { width: 440px }')],

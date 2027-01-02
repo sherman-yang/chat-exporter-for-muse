@@ -26,6 +26,13 @@ const ANSWERS = {
   languages: '<p>{id} 简体中文、繁體中文、日本語のテスト、한국어 테스트, Ελληνικά, Русский, العربية, 😀👩‍👩‍👧.</p>',
 };
 
+// Only on request, with "answers=" in the address.
+const SPECIAL = {
+  unusual: `<p>{id} Great <img alt="😀" style="width:20px;height:20px" src="/icon.png"> job, <math><mi>x</mi><mo>=</mo><mn>5</mn></math></p><p>مرحبا (ABC) العالم!</p><table><caption>Prices by garden</caption><thead><tr><th>Garden</th><th>Plant</th><th>Price</th></tr></thead><tbody><tr><td rowspan="2">North</td><td>Fern</td><td>4</td></tr><tr><td>Mint</td><td>2</td></tr></tbody></table><p>Then <button type="button">Press me</button> go on.</p>`,
+  drawings: '<p>{id} A chart:</p><svg width="400" height="200" viewBox="0 0 400 200"><text x="5" y="50">Chart</text></svg><p>A canvas:</p><canvas width="400" height="200"></canvas><p>A page:</p><iframe width="400" height="120" srcdoc="<p>Inside</p>"></iframe><p>The end.</p>',
+  gone: '<p>{id} A picture that the site itself has lost:</p><p><img alt="Lost" width="200" height="100" src="/gone.png"></p>',
+};
+
 const user = (inner) => `<div class="opacity-100"><div class="user">${inner}</div><div class="actions"><button type="button"><svg></svg></button></div></div>`;
 const youSay = '<span class="sr-only" data-copy-exclude="true">You:</span>';
 const answer = (inner) => `<div class="opacity-100"><div data-hatch-assistant-message-body="true"><div class="assistant"><div class="prose"><div class="ur-sm" data-hatch-markdown-streaming="false">${inner}</div></div></div>${ACTIONS}</div></div>`;
@@ -54,7 +61,7 @@ function makeMessages(count, only) {
     const isUser = i % 2 === 0;
     const isCard = !isUser && i % 22 === 21;
     const kind = isUser ? 'question' : isCard ? 'card' : only ?? kinds[((i - 1) / 2) % kinds.length];
-    const source = ANSWERS[kind];
+    const source = ANSWERS[kind] ?? SPECIAL[kind];
     const html = isUser
       ? QUESTIONS[(i / 2) % QUESTIONS.length](id)
       : isCard

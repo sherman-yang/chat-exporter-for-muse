@@ -2,6 +2,19 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.3.1
+
+- If muse.ai removes messages from the page during an export, nothing is saved and you are told. Before, these messages could be missing without a warning
+- Nothing is saved while any answer is still being written, not only the last one
+- Waits for older messages also when the chat fits into the window. Before, they could be missing on a very tall screen
+- Waits for parts of a message that load late, and marks the ones that never arrive
+- Large drawings and embedded pages, which can't be exported, are marked
+- Formulas with | are correct in Markdown tables
+- Arabic and Hebrew run from right to left in PDF and Word
+- Keeps small emoji pictures, table captions, cells that cover several rows, and simple formulas. The labels of buttons are left out
+- Control characters in a formula no longer break a Word file
+- A picture that muse.ai itself has lost is not asked for again
+
 ## 1.3.0
 
 - The Word button shows the paper size of the file, Letter or A4. Thanks to [Vishal Attri](https://github.com/Vishalattri2110)

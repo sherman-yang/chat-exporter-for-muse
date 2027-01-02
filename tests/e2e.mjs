@@ -286,6 +286,111 @@ const groups = {
     await check('a message that is never drawn', () => failing('messages=30&stuck=msg-0010', /^1 of 30 messages couldn’t be read, so nothing was saved/));
   },
 
+  async 'nothing is saved when Muse removes messages'(tools) {
+    const { check } = tools;
+    const failing = expectFailure(tools);
+    const removed = /^muse\.ai removed 92 messages from the page while the chat was being read, so nothing was saved/;
+    await check('while the chat is read', () => failing('messages=130&answers=text', removed, async (page, popup) => {
+      await until(async () => /^Reading (?:9[3-9]|1\d\d) /.test(await popup.status()), 'the reading', 40);
+      await page.eval('(dropOldest(), true)');
+    }));
+    await check('while older messages load', () => failing('messages=130&answers=text', removed, async (page, popup) => {
+      await until(async () => /^Loading older messages… 130/.test(await popup.status()), 'the older messages', 40);
+      await page.eval('(dropOldest(), true)');
+    }));
+  },
+
+  async 'an earlier answer that is not finished'(tools) {
+    const { check, chat, openPopup, newFile } = tools;
+    await check('nothing is saved while it is being written', () => expectFailure(tools)('messages=30&answers=text&writing=msg-0009', /still writing/));
+    await check('it is complete if it is finished in time', async () => {
+      const popup = await openPopup(await chat('messages=30&answers=text&writing=msg-0009&written=24000'));
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(60), '.md');
+      assert.equal(file.text, 'Saved 30 messages as Markdown file.');
+      const text = fs.readFileSync(file.path, 'utf8');
+      assert.match(text, /msg-0009 A short answer[^#]*Second paragraph/);
+      assert.deepEqual(unique(text), expected(30));
+    });
+  },
+
+  async 'parts of a message that load late'({ check, chat, openPopup, newFile }) {
+    await check('they are in the file', async () => {
+      const popup = await openPopup(await chat('messages=30&answers=text&part=msg-0005&arrives=24000'));
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(60), '.md');
+      assert.equal(file.text, 'Saved 30 messages as Markdown file.');
+      assert.ok(fs.readFileSync(file.path, 'utf8').includes('The late part'));
+    });
+    await check('if they never arrive, the place is marked', async () => {
+      const popup = await openPopup(await chat('messages=30&answers=text&part=msg-0005'));
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(60), '.md');
+      assert.equal(file.text, 'Saved 30 messages as Markdown file. Muse was still loading a part of 1 message. The export marks the places.');
+      const text = fs.readFileSync(file.path, 'utf8');
+      assert.match(text, /msg-0005 A short answer[^#]*\n\n\*\[Muse was still loading a part of this message\]\*/);
+      assert.deepEqual(unique(text), expected(30));
+    });
+  },
+
+  async 'older messages in a very tall window'({ check, chat, openPopup, newFile }) {
+    await check('they are not missed, although the chat fits into it', async () => {
+      const page = await chat('messages=130&answers=text&gap=12000&delay=1000');
+      await page.call('Emulation.setDeviceMetricsOverride', { width: 1600, height: 9000, deviceScaleFactor: 1, mobile: false });
+      await page.eval('(loadOlder(), true)'); // nothing can be scrolled
+      const popup = await openPopup(page);
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(90), '.md');
+      assert.equal(file.text, 'Saved 130 messages as Markdown file.');
+      assert.deepEqual(unique(fs.readFileSync(file.path, 'utf8')), expected(130));
+    });
+  },
+
+  async 'unusual content'({ check, chat, openPopup, newFile, attach, targets }) {
+    const page = await chat('messages=6&answers=unusual');
+    await check('emoji pictures, plain formulas, tall cells and captions are kept, buttons are not', async () => {
+      const popup = await openPopup(page);
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(), '.md');
+      assert.equal(file.text, 'Saved 6 messages as Markdown file.');
+      const text = fs.readFileSync(file.path, 'utf8');
+      assert.ok(text.includes('msg-0001 Great 😀 job, $x=5$'));
+      assert.ok(text.includes('Prices by garden\n\n| Garden | Plant | Price |\n| --- | --- | --- |\n| North | Fern | 4 |\n|  | Mint | 2 |'));
+      assert.doesNotMatch(text, /Press me/);
+      assert.match(text, /Then\s+go on\./);
+      await popup.close();
+    });
+    await check('the print page: tall cells, and Arabic from right to left', async () => {
+      const popup = await openPopup(page);
+      await popup.pick('pdf');
+      const info = await until(async () => (await targets()).find(({ url, type }) => type === 'page' && url.includes('/print.html')), 'the print page', 40);
+      const print = await attach(info.targetId);
+      await until(() => print.eval(`document.body.dataset.ready === 'true'`), 'the printable chat');
+      const words = await print.eval(`(() => {
+        const text = [...document.querySelectorAll('main p')].find((p) => p.textContent.startsWith('مرحبا')).firstChild;
+        const left = (word) => { const range = document.createRange(); const from = text.data.indexOf(word); range.setStart(text, from); range.setEnd(text, from + word.length); return range.getBoundingClientRect().left; };
+        return ['مرحبا', 'ABC', 'العالم'].map(left);
+      })()`);
+      assert.ok(words[0] > words[1] && words[1] > words[2], `the places of the words: ${words}`);
+      const [head, first, second] = await print.eval(`[...document.querySelector('table').rows].map((row) => [...row.cells].map((cell) => Math.round(cell.getBoundingClientRect().left)))`);
+      assert.deepEqual([first, second], [head, head.slice(1)]);
+      await print.close();
+    });
+    await check('drawings and embedded pages are marked', async () => {
+      const popup = await openPopup(await chat('messages=2&answers=drawings'));
+      await popup.pick('md');
+      const file = await newFile(() => popup.ends(), '.md');
+      assert.equal(file.text, 'Saved 2 messages as Markdown file. 3 drawings or embedded pages couldn’t be exported. The export marks the places.');
+      assert.match(fs.readFileSync(file.path, 'utf8'), /A chart:\s+\*\[Drawing that could not be exported\]\*\s+A canvas:\s+\*\[Drawing that could not be exported\]\*\s+A page:\s+\*\[Embedded page that could not be exported\]\*\s+The end\./);
+    });
+    await check('a lost picture of the site itself is not asked for again', async () => {
+      const popup = await openPopup(await chat('messages=2&answers=gone'));
+      await popup.pick('md');
+      assert.match(await popup.ends(), /^Saved 2 messages as Markdown file\. 1 picture couldn’t be read/);
+      assert.ok(server.gone.length > 0 && !server.gone.includes('cors'), `${server.gone}`);
+    });
+  },
+
   async 'nothing is saved when the chat changes'(tools) {
     const { check } = tools;
     const failing = expectFailure(tools);

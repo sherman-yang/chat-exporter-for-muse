@@ -14,7 +14,9 @@
       "muse chat to another ai",
       "backup muse chats",
       "muse chat transfer",
-      "muse docx"
+      "muse docx",
+      "export muse conversation",
+      "muse ai export"
     ],
     "zh_CN": [
       "muse 导出",
@@ -62,6 +64,13 @@
       "exporter discussion muse",
       "enregistrer chat muse",
       "muse pdf"
+    ]
+  },
+  "held_back": {
+    "en": [
+      "muse export",
+      "save muse conversation",
+      "muse chat history"
     ]
   }
 }

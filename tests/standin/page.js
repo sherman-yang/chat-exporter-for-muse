@@ -12,6 +12,10 @@
 //   fails=1         a batch of older messages never arrives, and its loading sign goes away
 //   streaming=1     the last answer is still being written
 //   paused=1        the same, but no new text arrives for the moment
+//   writing=msg-0009  this earlier answer is still being written
+//   written=5000    and is finished after this time, in ms
+//   part=msg-0005   a part of this message is still loading
+//   arrives=5000    and arrives after this time, in ms
 const options = new URLSearchParams(location.search);
 const number = (name, fallback) => Number(options.get(name) ?? fallback);
 const all = makeMessages(number('messages', 130), options.get('answers') ?? undefined);
@@ -89,8 +93,25 @@ if (options.has('streaming')) {
   setInterval(grow, 200);
 }
 
+// Changes a message for some time, or for good if there is no end.
+function unfinished(id, change, finish, ms) {
+  const message = all.find((other) => other.id === id);
+  if (!message) return;
+  const { html } = message;
+  message.html = change(html);
+  if (!ms) return;
+  setTimeout(() => {
+    message.html = finish(html);
+    const element = column.querySelector(`[data-message-id="${id}"]`);
+    if (element?.dataset.drawn) element.innerHTML = message.html;
+  }, ms);
+}
+const SIGN = '<svg role="status" width="40" height="40" data-visualcompletion="loading-state"></svg>';
+unfinished(options.get('writing'), (html) => html.replace('data-hatch-markdown-streaming="false"', 'data-hatch-markdown-streaming="true"').replace(/<p>Second.*?<\/p>/, ''), (html) => html, number('written', 0));
+unfinished(options.get('part'), (html) => html + SIGN, (html) => `${html}<p>The late part</p>`, number('arrives', 0));
+
 let loading = false;
-scroller.addEventListener('scroll', () => {
+function loadOlder() {
   const fromTop = scroller.scrollHeight - scroller.clientHeight + scroller.scrollTop;
   if (loading || firstLoaded === 0 || fromTop > 600) return;
   loading = true;
@@ -106,7 +127,8 @@ scroller.addEventListener('scroll', () => {
     firstLoaded = start;
     loading = false;
   }, number('gap', 0) + number('delay', 300));
-});
+}
+scroller.addEventListener('scroll', loadOlder);
 
 // The connection works again.
 window.recover = () => {
@@ -117,6 +139,17 @@ window.recover = () => {
     delete element.dataset.drawn;
     draw(element, all.find(({ id }) => id === element.dataset.messageId));
   }
+};
+
+// Muse refreshes the chat and keeps only the newest messages.
+window.dropOldest = () => {
+  const keep = new Set(all.slice(-FIRST).map(({ id }) => id));
+  for (const element of [...column.children]) {
+    const { messageId } = (element.dataset.messageId ? element : element.nextElementSibling).dataset;
+    if (!keep.has(messageId)) element.remove();
+  }
+  firstLoaded = all.length - FIRST;
+  loading = true;
 };
 
 // Muse writes on its own, for example when a task is done.

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
-import { fileName, subtitle } from '../extension/formats/common.js';
+import { directionOf, directionParts, fileName, gaps, subtitle } from '../extension/formats/common.js';
 import { toDocx } from '../extension/formats/docx.js';
 import { markdownWithPictures, toMarkdown } from '../extension/formats/markdown.js';
 import { styled, toOmml } from '../extension/formats/mathml.js';
@@ -239,4 +239,52 @@ test('Word: unusual content stays valid', async () => {
   assert.ok(xml.includes('☑ '));
   assert.doesNotMatch(xml, /<\/w:tcPr><\/w:tc>/, 'a cell without a paragraph');
   assert.ok(xml.includes('w:t xml:space="preserve">x</w:t><w:br/><w:tab/>'));
+});
+
+const cellOf = (...c) => ({ align: 'left', span: 1, blocks: [p(...c)] });
+const formula = (tex, tree = null) => ({ t: 'math', tex, tree, display: false });
+
+test('Markdown: bars of formulas in a table', () => {
+  const inTable = (tex) => markdown({ t: 'table', rows: [{ head: true, cells: [cellOf(formula(tex))] }] }).split('\n')[0].slice(2, -2);
+  assert.equal(inTable('|x|'), '$\\vert x\\vert $');
+  assert.equal(inTable('\\|x\\| \\le 1'), '$\\Vert x\\Vert  \\le 1$');
+  assert.equal(inTable('\\left\\|x\\right\\|'), '$\\left\\Vert x\\right\\Vert $');
+  assert.equal(inTable('a\\\\|b'), '$a\\\\\\vert b$', 'a new line, then a bar');
+  assert.equal(inTable('\\begin{array}{c|c}a&|b|\\end{array}'), '$\\begin{array}{c\\|c}a&\\vert b\\vert \\end{array}$');
+  assert.equal(markdown(p(formula('\\|x\\|'))), '$\\|x\\|$');
+});
+
+test('text direction: the first letter decides', () => {
+  assert.deepEqual([directionOf('12. שלום abc'), directionOf('abc שלום'), directionOf('12!')], ['rtl', 'ltr', undefined]);
+  assert.deepEqual(directionParts('مرحبا (ABC 12) العالم!', true), [['مرحبا (', true], ['ABC 12', false], [') العالم!', true]]);
+  assert.deepEqual(directionParts('say مرحبا العالم now!', false), [['say ', false], ['مرحبا العالم', true], [' now!', false]]);
+});
+
+const documentOf = async (...blocks) => unzip(Buffer.from(await toDocx(chat(blocks))))['word/document.xml'].toString();
+
+test('Word: Arabic and Hebrew run from right to left', async () => {
+  const xml = await documentOf(p('مرحبا ', text('ABC', { b: 1 })), { t: 'table', rows: [{ head: false, cells: [{ ...cellOf('שלום'), align: 'right' }] }] });
+  assert.ok(xml.includes('<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">مرحبا </w:t></w:r><w:r><w:rPr><w:b/><w:bCs/></w:rPr>'));
+  assert.ok(xml.includes('<w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr>'), 'right is where the line starts');
+  assert.doesNotMatch(await documentOf(p('only English')), /w:bidi|w:rtl/);
+});
+
+test('Word: tall cells', async () => {
+  const rows = [
+    { head: false, cells: [{ ...cellOf('North'), down: 2 }, cellOf('Fern')] },
+    { head: false, cells: [{ align: 'left', span: 1, blocks: [], merged: true }, cellOf('Mint')] },
+  ];
+  const xml = await documentOf({ t: 'table', rows });
+  assert.equal(xml.match(/<w:vMerge w:val="restart"\/>/g).length, 1);
+  assert.match(xml, /<w:vMerge\/><\/w:tcPr><w:p>/);
+});
+
+test('Word: control characters in a formula', () => {
+  assert.doesNotMatch(toOmml(['mrow', {}, [['mtext', {}, 'a\fb'], ['mi', {}, 'c\ufffe']]]), /[\f\ufffe]/);
+});
+
+test('parts that can’t be exported are marked and counted', () => {
+  assert.equal(markdown({ t: 'lost', what: 'drawing' }), '*[Drawing that could not be exported]*');
+  assert.equal(gaps({ unloaded: 1, drawings: 1 }), 'Muse was still loading a part of 1 message. 1 drawing or embedded page couldn’t be exported. The export marks the places.');
+  assert.equal(gaps({}), '');
 });

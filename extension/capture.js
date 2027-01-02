@@ -9,10 +9,14 @@
 //   { t: 'list', ordered, start, items: [{ done, blocks }] }
 //   { t: 'quote', blocks }
 //   { t: 'code', lang, text }
-//   { t: 'table', rows: [{ head, cells: [{ align, span, blocks }] }] }
+//   { t: 'table', rows: [{ head, cells: [{ align, span, down, merged, blocks }] }] }
+//                                       down counts the rows of a tall cell, and the places
+//                                       that it covers in the rows below are merged cells
 //   { t: 'hr' }
 //   { t: 'card', lines, href, images }
 //   { t: 'empty' }                      Muse shows nothing for this message
+//   { t: 'lost', what }                 a 'drawing' or 'page' that can't be exported, or a
+//                                       part that was still 'loading'
 // Inline parts:
 //   { t: 'text', s, b, i, d, u, x, sup, sub, a, w }   x is code, a is the address of a link,
 //                                       w means that Muse shows every space
@@ -44,6 +48,7 @@
   const TICK_MS = 16;
   const DRAW_MS = 4000; // how long a message in view may take to appear
   const RETRY_MS = 8000; // the same in the second try
+  const PATIENCE_MS = 60000; // how long all messages together may wait for parts that still load
   const QUIET_MS = 10000; // no older messages and no loading sign for this long: the start is reached
   const FIRST_QUIET_MS = 20000; // the same if no older messages have come at all, because Muse may be slow to begin
   const STUCK_MS = 40000; // a loading sign without new messages for this long: Muse is stuck
@@ -56,6 +61,7 @@
   const PART_SIZE = 8_000_000; // characters in one answer to the popup
   const ICON = 32; // pictures up to this size are decoration, such as website icons
   const CARD_ICON = 100;
+  const DRAWING = 100; // smaller drawings are icons
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -68,6 +74,10 @@
 
   // Can't be exported, so a word marks the place.
   const MEDIA = { VIDEO: 'Video', AUDIO: 'Audio' };
+  const LOST = { SVG: 'drawing', CANVAS: 'drawing', IFRAME: 'page' };
+
+  const isEmoji = (text) => /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(text) && !/\p{L}/u.test(text);
+  const isLoading = (message) => [...message.querySelectorAll(LOADING)].some((sign) => sign.checkVisibility());
 
   const isHidden = (element) =>
     element.classList.contains('sr-only') || element.getAttribute('aria-hidden') === 'true';
@@ -136,6 +146,7 @@
       this.final = true;
       const blocks = this.all(message);
       this.final = false;
+      if (isLoading(message)) blocks.push({ t: 'lost', what: 'loading' });
       return blocks.length > 0 ? blocks : [{ t: 'empty' }];
     }
 
@@ -186,10 +197,15 @@
         if (tag === 'IMG') {
           const picture = this.picture(child, ICON);
           if (picture) line.push(picture);
+          else if (isEmoji(child.alt)) this.text(child.alt, marks, '', line);
           return;
         }
         if (MEDIA[tag]) return add({ t: 'card', lines: [MEDIA[tag]], href: null, images: [] });
-        if (tag === 'SVG') return;
+        if (LOST[tag]) {
+          const { width, height } = child.getBoundingClientRect();
+          const isSeen = Math.max(width, height) > DRAWING && child.checkVisibility() && !child.matches(LOADING);
+          return isSeen && add({ t: 'lost', what: LOST[tag] });
+        }
 
         const style = getComputedStyle(child);
         if (style.display === 'none' || style.visibility === 'hidden') return;
@@ -203,7 +219,11 @@
           for (const block of inner) blocks.push(block.t === 'p' ? { t: 'h', level: Number(tag[1]), c: block.c } : block);
           return;
         }
-        if (tag === 'TABLE') return add(this.table(child));
+        if (tag === 'TABLE') {
+          const { caption } = child;
+          if (caption && !isHidden(caption)) for (const block of this.blocks(caption, {})) add(block);
+          return add(this.table(child));
+        }
         if (tag === 'UL' || tag === 'OL') return add(this.list(child));
         if (tag === 'BLOCKQUOTE') return add({ t: 'quote', blocks: this.blocks(child, {}) });
         if (tag === 'BUTTON') {
@@ -212,6 +232,7 @@
             if (picture) line.push(picture);
           }
           const lines = linesOf(child);
+          if (isControl(child) && lines.length < 2) return; // only the label of a button
           return lines.length > 0 && add({ t: 'card', lines, href: null, images: [] });
         }
         const isLink = tag === 'A';
@@ -260,17 +281,43 @@
     }
 
     table(element) {
-      const rows = [...element.rows].map((row) => ({
-        head: row.parentElement.tagName === 'THEAD' || [...row.cells].every((cell) => cell.tagName === 'TH'),
-        cells: [...row.cells].map((cell) => {
+      const all = [...element.rows];
+      let tall = []; // the cells from the rows above that still cover a place, by column
+      const rows = all.map((row, index) => {
+        if (row.parentElement !== all[index - 1]?.parentElement) tall = [];
+        const left = all.slice(index).filter((other) => other.parentElement === row.parentElement).length;
+        const cells = [];
+        let column = 0;
+        const add = (cell) => {
+          cells.push(cell);
+          column += cell.span;
+        };
+        const addCovered = () => {
+          while (tall[column]?.left > 0) {
+            tall[column].left -= 1;
+            add({ align: 'left', span: tall[column].span, blocks: [], merged: true });
+          }
+        };
+        for (const cell of row.cells) {
+          addCovered();
           const { textAlign } = getComputedStyle(cell);
-          return {
+          const span = cell.colSpan;
+          const down = Math.min(cell.rowSpan || left, left); // 0 means all rows
+          if (down > 1) tall[column] = { left: down - 1, span };
+          add({
             align: /right|end/.test(textAlign) ? 'right' : /center/.test(textAlign) && cell.tagName !== 'TH' ? 'center' : 'left',
-            span: cell.colSpan,
+            span,
+            ...(down > 1 && { down }),
             blocks: this.blocks(cell, {}),
-          };
-        }),
-      }));
+          });
+        }
+        addCovered();
+        while (tall.slice(column).some((cell) => cell?.left > 0)) {
+          add({ align: 'left', span: 1, blocks: [] });
+          addCovered();
+        }
+        return { head: row.parentElement.tagName === 'THEAD' || [...row.cells].every((cell) => cell.tagName === 'TH'), cells };
+      });
       return { t: 'table', rows };
     }
 
@@ -286,11 +333,12 @@
       const math = element.matches('math') ? element : element.querySelector('math');
       const source = element.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
       if (!math && !source && !this.final) this.unfinished = true; // the formula isn't drawn yet
-      const root = math?.querySelector(':scope > semantics > :first-child') ?? null;
+      const root = math?.querySelector(':scope > semantics > :first-child');
+      const tree = root ? mathTree(root) : math?.children.length > 0 ? ['mrow', {}, [...math.children].map(mathTree)] : null;
       return {
         t: 'math',
         tex: (source ?? (math ? '' : element.textContent)).trim(),
-        tree: root ? mathTree(root) : null,
+        tree,
         display: math?.getAttribute('display') === 'block' || element.closest('.ur-sm-math-display') !== null,
       };
     }
@@ -334,7 +382,9 @@
       const key = source.currentSrc || source.src;
       if (this.#known.has(key) && this.pictures[this.#known.get(key)]?.key === key) return this.#known.get(key);
       const picture = encode(source, source.naturalWidth, source.naturalHeight);
-      if (!picture && !/^https?:/.test(key)) return null;
+      // Chrome would send cookies to the page's own address, and a picture from there that can't
+      // be copied is broken anyway.
+      if (!picture && (!/^https?:/.test(key) || new URL(key).origin === location.origin)) return null;
       this.pictures.push({ key, ...(picture ?? { loading: this.#loadAgain(key) }) });
       this.#known.set(key, this.pictures.length - 1);
       return this.pictures.length - 1;
@@ -489,6 +539,7 @@
 
   // ---- reading the whole chat ----------------------------------------------------
 
+  const STILL_WRITING = 'Muse is still writing. Wait until the answer is finished, then export again. Nothing was saved.';
   let job = { status: 'idle' };
   let doubted = null; // the first message of a chat that may have older ones
   const isRunning = () => ['loading', 'reading', 'pictures'].includes(job.status);
@@ -500,6 +551,10 @@
     const behavior = scroller.style.scrollBehavior;
     const reader = new Reader();
     const captured = new Map();
+    const listed = new Set(); // every message that was on the page at some time
+    const note = () => {
+      for (const message of messagesIn(scroller)) listed.add(message.dataset.messageId);
+    };
 
     // Returns true if it had to wait for the user to come back to the tab.
     const pause = async (ms) => {
@@ -519,9 +574,12 @@
       return away;
     };
     const highest = () => scroller.clientHeight - scroller.scrollHeight;
+    // Returns false if it is worth waiting for the message here. One that is still being
+    // written or loaded is left for the second try.
     const capture = (message) => {
       const { messageId: id, messageRole: role } = message.dataset;
       if (captured.has(id)) return true;
+      if (!message.querySelector(UNDRAWN) && (message.querySelector(WRITING) || isLoading(message))) return true;
       const blocks = reader.read(message);
       if (!blocks) return false;
       captured.set(id, { id, role, blocks });
@@ -559,13 +617,13 @@
         scroller.scrollTop = highest();
         if ((await pause(60)) || left) arrived = active = Date.now();
 
-        const outside = (selector) => [...scroller.querySelectorAll(selector)].some((sign) => !sign.closest(MESSAGE));
-        const isLoading = outside(LOADING);
-        if (isLoading) signs += 1;
+        const isOutside = (selector) => [...scroller.querySelectorAll(selector)].some((sign) => !sign.closest(MESSAGE));
+        const hasSign = isOutside(LOADING);
+        if (hasSign) signs += 1;
         const before = count;
         count = scroller.querySelectorAll(MESSAGE).length;
-        if (outside(LOADING_OLDER) && count === before) countAtSign = count;
-        if (isLoading || count !== before || scroller.scrollHeight !== height) {
+        if (isOutside(LOADING_OLDER) && count === before) countAtSign = count;
+        if (hasSign || count !== before || scroller.scrollHeight !== height) {
           if (before > 0) silence = Math.max(silence, Date.now() - active);
           active = Date.now();
         }
@@ -576,11 +634,11 @@
           signs = 0;
           arrived = Date.now();
           current.found = count;
+          note();
         }
         height = scroller.scrollHeight;
         if (!navigator.onLine) throw new Problem('You are offline, so older messages can’t load. Nothing was saved.');
-        if (isLoading && Date.now() - arrived > STUCK_MS) throw new Problem('muse.ai keeps loading older messages, but none arrive. Nothing was saved. Please try again later.');
-        if (highest() === 0 && Date.now() - active > 1000) break; // the whole chat fits into the window
+        if (hasSign && Date.now() - arrived > STUCK_MS) throw new Problem('muse.ai keeps loading older messages, but none arrive. Nothing was saved. Please try again later.');
       }
       // The sign came and went, but brought nothing: the start, or a failed request.
       if (countAtSign === count) unsure = true;
@@ -593,18 +651,25 @@
         do await pause(TICK_MS);
         while (!inView().map(capture).every(Boolean) && Date.now() < limit);
         for (const message of messagesIn(scroller)) if (!message.querySelector(UNDRAWN)) capture(message);
+        note();
         if (top >= 0) break;
       }
 
       // 3. What is missing now gets a second chance, one by one.
       const missing = [];
+      let patience = PATIENCE_MS;
       for (const { id, element } of outline(scroller)) {
         if (!id || captured.has(id)) continue;
         element.scrollIntoView({ block: 'center' });
-        const limit = Date.now() + RETRY_MS;
-        do await pause(50);
-        while (!capture(element) && Date.now() < limit);
+        const begun = Date.now();
+        const wait = () => (isLoading(element) ? Math.min(RETRY_MS, patience) : RETRY_MS);
+        do {
+          await pause(50);
+          capture(element);
+        } while (!captured.has(id) && Date.now() - begun < wait());
+        if (isLoading(element)) patience = Math.max(0, patience - (Date.now() - begun));
         if (captured.has(id)) continue;
+        if (element.querySelector(WRITING)) throw new Problem(STILL_WRITING);
         const blocks = reader.readAnyway(element);
         if (blocks) captured.set(id, { id, role: element.dataset.messageRole, blocks });
         else missing.push(id);
@@ -617,7 +682,7 @@
       const text = last.textContent;
       await pause(700);
       if (last.querySelector(WRITING) || (last.textContent !== text && !last.querySelector(UNDRAWN))) {
-        throw new Problem('Muse is still writing. Wait until the answer is finished, then export again. Nothing was saved.');
+        throw new Problem(STILL_WRITING);
       }
 
       // It may have been finished only after it was read.
@@ -629,6 +694,11 @@
       if (missing.length > 0 || absent > 0) {
         const count = Math.max(missing.length, absent);
         throw new Problem(`${count} of ${entries.filter(({ id }) => id).length} messages couldn’t be read, so nothing was saved. Reload the page and try again.`);
+      }
+      const present = new Set(entries.map(({ id }) => id));
+      const removed = [...listed].filter((id) => !present.has(id)).length;
+      if (removed > 0) {
+        throw new Problem(`muse.ai removed ${removed} message${removed === 1 ? '' : 's'} from the page while the chat was being read, so nothing was saved. Please try again.`);
       }
       // What was read belongs to this state of the chat, even if it changes while pictures load.
       const title = chatName();
@@ -661,19 +731,23 @@
     }
   }
 
-  // All places with a picture in a list of messages.
-  function picturesIn(items) {
+  // All parts of one type in a list of messages.
+  function partsIn(items, type) {
     const places = [];
     JSON.stringify(items, (key, value) => {
-      if (value?.t === 'img') places.push(value);
+      if (value?.t === type) places.push(value);
       return value;
     });
     return places;
   }
+  const picturesIn = (items) => partsIn(items, 'img');
+  const lostIn = (items) => partsIn(items, 'lost');
 
   const countGaps = (items) => ({
     unreadable: picturesIn(items).filter(({ image }) => image === null).length,
     empty: items.filter(({ blocks }) => blocks?.some(({ t }) => t === 'empty')).length,
+    unloaded: lostIn(items).filter(({ what }) => what === 'loading').length,
+    drawings: lostIn(items).filter(({ what }) => what !== 'loading').length,
   });
 
   // Every export has an ID, and an ID is started only once. If an answer gets lost and the
@@ -760,6 +834,7 @@
       hasChat: document.querySelector(MESSAGE) !== null,
       unreadable: result?.unreadable,
       empty: result?.empty,
+      unloaded: result?.unloaded,
       unsure: result?.unsure,
     };
   }

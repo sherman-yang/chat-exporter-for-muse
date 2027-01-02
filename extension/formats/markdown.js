@@ -1,5 +1,5 @@
 // Turns an export into GitHub-flavored Markdown.
-import { EMPTY_NOTE, SPEAKERS, missingPictureNote, pictureBytes, pictureNote, subtitle } from './common.js';
+import { EMPTY_NOTE, LOST_NOTES, SPEAKERS, missingPictureNote, pictureBytes, pictureNote, subtitle } from './common.js';
 
 const isBlank = (char) => !char || /\s/.test(char);
 const isPunctuation = (char) => Boolean(char) && /[\p{P}\p{S}]/u.test(char);
@@ -133,12 +133,17 @@ function inline(parts, options, before = '', after = '') {
     .join('');
 }
 
+// In a table, a bar would end the cell. The column settings of a matrix can't use a command
+// instead, so they get a backslash, which Markdown takes away again.
+const BARS = /\\begin\{(?:d?array|tabular)\}(?:\[[^\]]*\])?\{(?:[^{}]|\{[^{}]*\})*\}|\\[^]|\|/g;
+const withoutBar = (found) => (found === '|' ? '\\vert ' : found === '\\|' ? '\\Vert ' : found.startsWith('\\begin') ? found.replaceAll('|', '\\|') : found);
+
 function math({ tex, tree, display }, { inTable }) {
   const source = tex || (tree ? flatten(tree) : '');
   // Viewers without formulas read this as normal text. A space, which means nothing in a
   // formula, keeps it from becoming an HTML tag or a picture there.
   const safe = source.replace(/<(?=[a-z/!?])/gi, '< ').replaceAll('![', '! [').replaceAll('](', '] (').replace(/\n\s*\n/g, '\n');
-  const text = inTable ? safe.replaceAll('|', '\\vert ') : safe;
+  const text = inTable ? safe.replace(BARS, withoutBar) : safe;
   return display && !inTable ? `$$${text}$$` : `$${text.replace(/\s*\n\s*/g, ' ')}$`;
 }
 const flatten = ([, , children]) => (Array.isArray(children) ? children.map(flatten).join('') : children);
@@ -206,6 +211,8 @@ function convertBlock(block, options) {
     }
     case 'empty':
       return `*[${EMPTY_NOTE}]*`;
+    case 'lost':
+      return `*[${LOST_NOTES[block.what]}]*`;
     default:
       throw new Error(`Unknown block: ${block.t}`);
   }

@@ -79,6 +79,10 @@ export function startServer(work, port = 0) {
   const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (request, response) => {
     if (request.headers.host?.startsWith('pictures.example')) return sendPicture(request, response);
     const { pathname } = new URL(request.url, 'https://muse.ai');
+    if (pathname === '/gone.png') {
+      server.gone.push(request.headers['sec-fetch-mode']);
+      return response.writeHead(404).end();
+    }
     const [type, body] = files[pathname] ?? ['text/html; charset=utf-8', () => read('page.html')];
     response.writeHead(200, {
       'content-type': type,
@@ -88,6 +92,7 @@ export function startServer(work, port = 0) {
     return response.end(body());
   });
   server.copies = copies;
+  server.gone = []; // how the page's own lost picture was asked for
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
 }
 

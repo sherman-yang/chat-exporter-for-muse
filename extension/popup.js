@@ -212,7 +212,7 @@ $('options').addEventListener('submit', (event) => {
   attempt(async () => {
     const state = await askPage('state');
     // Read already, and nothing has changed. After an export with gaps, a new try may bring more.
-    const hasGaps = state.unsure || state.unreadable || state.empty;
+    const hasGaps = state.unsure || state.unreadable || state.empty || state.unloaded;
     if (state.status === 'done' && !(hasGaps && state.seen)) return finish(state);
     const { id } = await askPage('start', { id: crypto.randomUUID(), choices: choices() });
     return finish(await follow(id));

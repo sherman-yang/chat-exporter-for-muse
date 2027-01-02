@@ -1,4 +1,5 @@
 // Formulas as trees: [tag, attributes, children or text].
+import { xml } from './common.js';
 
 // Styled letters have their own Unicode characters. Chrome and Word need those, because
 // they ignore the mathvariant attribute.
@@ -40,7 +41,6 @@ export function styled(text, variant) {
 
 // ---- Word formulas (OMML) ------------------------------------------------------
 
-const xml = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LARGE = new Set('∑∏∐∫∬∭∮∯∰⋃⋂⋁⋀⨁⨂⨀⨄⨆');
 // Ends what belongs to a sum or an integral.
 const ENDS = new Set('=<>≤≥≠≈≡∼≃≅→⇒⇔∈+−-±,;');
